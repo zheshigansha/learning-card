@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>识字小报生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root {
+  --coral: #FF6B6B;
+  --coral-light: #FF8E8E;
+  --cyan: #4ECDC4;
+  --cyan-light: #7EDDD6;
+  --yellow: #FFE66D;
+  --yellow-dark: #F5D042;
+  --mint: #A8E6CF;
+  --mint-dark: #7DD3AE;
+  --bg: #FFF8F0;
+  --bg-card: #FFFFFF;
+  --text: #2D3436;
+  --text-light: #636E72;
+  --shadow: 0 4px 15px rgba(0,0,0,0.08);
+  --shadow-hover: 0 8px 25px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-fun: 'ZCOOL KuaiLe', cursive, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+/* Header */
+.header {
+  background: linear-gradient(135deg, var(--coral) 0%, var(--coral-light) 50%, var(--yellow) 100%);
+  padding: 20px;
+  text-align: center;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.header h1 {
+  font-family: var(--font-fun);
+  font-size: 2rem;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+  position: relative;
+  z-index: 1;
+}
+.header .deco {
+  position: absolute;
+  font-size: 2rem;
+  opacity: 0.3;
+  animation: float 3s ease-in-out infinite;
+}
+.header .deco:nth-child(2) { top: 5px; left: 10%; animation-delay: 0s; }
+.header .deco:nth-child(3) { top: 15px; right: 10%; animation-delay: 1s; }
+.header .deco:nth-child(4) { bottom: 5px; left: 25%; animation-delay: 0.5s; }
+.header .deco:nth-child(5) { bottom: 10px; right: 25%; animation-delay: 1.5s; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+/* Container */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+/* Section */
+.section {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.section-header {
+  padding: 14px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  border-bottom: 1px solid #f0f0f0;
+  transition: background 0.2s;
+}
+.section-header:hover { background: #fafafa; }
+.section-header .arrow {
+  transition: transform 0.3s;
+  font-size: 0.8rem;
+  color: var(--text-light);
+}
+.section-header.collapsed .arrow { transform: rotate(-90deg); }
+.section-body { padding: 20px; }
+.section-body.hidden { display: none; }
+/* Settings */
+.api-key-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.api-key-row input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid #e0e0e0;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.api-key-row input:focus { border-color: var(--cyan); }
+/* Buttons */
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--coral), var(--coral-light));
+  color: white;
+}
+.btn-primary:hover { box-shadow: 0 4px 15px rgba(255,107,107,0.4); }
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-secondary {
+  background: var(--mint);
+  color: var(--text);
+}
+.btn-secondary:hover { background: var(--mint-dark); }
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+.btn-outline {
+  background: transparent;
+  border: 2px solid var(--cyan);
+  color: var(--cyan);
+}
+.btn-outline:hover {
+  background: var(--cyan);
+  color: white;
+}
+/* Input area */
+.char-input {
+  width: 100%;
+  padding: 14px;
+  border: 2px dashed var(--cyan);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-fun);
+  font-size: 1.4rem;
+  text-align: center;
+  letter-spacing: 8px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  background: #f9fffe;
+}
+.char-input:focus {
+  border-style: solid;
+  border-color: var(--cyan);
+  background: white;
+}
+.char-input::placeholder {
+  letter-spacing: 2px;
+  font-size: 1rem;
+  color: #bbb;
+}
+.char-hint {
+  text-align: center;
+  color: var(--text-light);
+  font-size: 0.8rem;
+  margin-top: 8px;
+}
+.options-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.option-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.option-group select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  outline: none;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.option-group select:focus { border-color: var(--cyan); }
+.generate-row {
+  margin-top: 20px;
+  text-align: center;
+}
+.btn-generate {
+  padding: 14px 40px;
+  font-size: 1.1rem;
+  font-family: var(--font-fun);
+  border-radius: 50px;
+  background: linear-gradient(135deg, var(--coral), #FF8E53);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+  box-shadow: 0 4px 15px rgba(255,107,107,0.3);
+}
+.btn-generate:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.4);
+}
+.btn-generate:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-stop {
+  padding: 14px 40px;
+  font-size: 1.1rem;
+  font-family: var(--font-fun);
+  border-radius: 50px;
+  background: linear-gradient(135deg, #636E72, #b2bec3);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+  margin-left: 10px;
+}
+.btn-stop:hover { opacity: 0.9; }
+/* CORS toggle */
+.cors-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #FFF3E0;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #E65100;
+}
+.cors-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+/* Progress */
+.progress-section { display: none; }
+.progress-section.active { display: block; }
+.progress-queue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0;
+}
+.progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 50px;
+  font-family: var(--font-fun);
+  font-size: 1rem;
+  background: #f0f0f0;
+  color: var(--text-light);
+  transition: all 0.3s;
+}
+.progress-chip.pending { background: #f0f0f0; color: #999; }
+.progress-chip.generating {
+  background: var(--yellow);
+  color: var(--text);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+.progress-chip.done { background: var(--mint); color: #2D7D5F; }
+.progress-chip.failed { background: #FFE0E0; color: var(--coral); }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,230,109,0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(255,230,109,0); }
+}
+.progress-chip .icon { font-size: 0.85rem; }
+/* Gallery */
+.gallery-section { display: none; }
+.gallery-section.active { display: block; }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+.card-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #f5f5f5;
+  cursor: pointer;
+  overflow: hidden;
+}
+.card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.card-img-wrap .loading-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  gap: 10px;
+}
+.card-img-wrap .error-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--coral);
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e0e0e0;
+  border-top-color: var(--cyan);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.card-body {
+  padding: 14px;
+  text-align: center;
+}
+.card-char {
+  font-family: var(--font-fun);
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+.card-pinyin {
+  font-size: 1rem;
+  color: var(--coral);
+  font-weight: 500;
+  margin-top: 2px;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+/* Lightbox */
+.lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+.lightbox.active { display: flex; }
+.lightbox img {
+  max-width: 92vw;
+  max-height: 92vh;
+  border-radius: 12px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+.lightbox .close-btn {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  font-size: 2rem;
+  color: white;
+  cursor: pointer;
+  background: rgba(0,0,0,0.4);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  border: none;
+}
+.lightbox .close-btn:hover { background: rgba(255,255,255,0.2); }
+/* Toast */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  color: white;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+  animation: slideIn 0.3s ease-out;
+  max-width: 360px;
+  word-break: break-word;
+}
+.toast.info { background: var(--cyan); }
+.toast.warn { background: #FFA726; }
+.toast.error { background: var(--coral); }
+.toast.success { background: var(--mint-dark); color: var(--text); }
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+/* Scene selection */
+.scene-section {
+  margin-bottom: 16px;
+}
+.scene-section label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-light);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.scene-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.scene-btn {
+  padding: 6px 14px;
+  border: 2px solid #e0e0e0;
+  border-radius: 50px;
+  background: white;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.scene-btn:hover {
+  border-color: var(--coral-light);
+  background: #fff5f5;
+}
+.scene-btn.active {
+  background: linear-gradient(135deg, var(--coral), var(--coral-light));
+  color: white;
+  border-color: transparent;
+}
+.scene-custom-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.scene-custom-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.scene-custom-input:focus { border-color: var(--cyan); }
+.scene-active-row {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #fff0f0, #ffe8e0);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.scene-active-row.visible { display: flex; }
+.scene-active-tag {
+  font-weight: 600;
+  color: var(--coral);
+}
+.scene-active-row .scene-clear-btn {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--coral-light);
+  border-radius: 50px;
+  background: white;
+  color: var(--coral);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.scene-active-row .scene-clear-btn:hover {
+  background: var(--coral);
+  color: white;
+}
+.scene-chars-section {
+  display: none;
+  margin-top: 12px;
+}
+.scene-chars-section.visible { display: block; }
+.scene-chars-section label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  margin-bottom: 6px;
+}
+.scene-chars-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scene-char-chip {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  background: white;
+  font-family: var(--font-fun);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+.scene-char-chip:hover {
+  border-color: var(--cyan-light);
+}
+.scene-char-chip.selected {
+  background: var(--cyan);
+  color: white;
+  border-color: var(--cyan);
+}
+/* Mode Toggle */
+.mode-section {
+  margin-bottom: 18px;
+  text-align: center;
+}
+.mode-section > label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-light);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.mode-toggle {
+  display: inline-flex;
+  background: #f0f0f0;
+  border-radius: 50px;
+  padding: 3px;
+  gap: 0;
+}
+.mode-btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 50px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-light);
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, var(--coral), var(--coral-light));
+  color: white;
+  box-shadow: 0 2px 8px rgba(255,107,107,0.3);
+}
+.mode-btn:not(.active):hover {
+  color: var(--text);
+  background: #e8e8e8;
+}
+.mode-desc {
+  font-size: 0.78rem;
+  color: var(--text-light);
+  margin-top: 8px;
+}
+/* Poster Items Preview */
+.poster-items-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.poster-item-chip {
+  padding: 5px 12px;
+  border: 2px solid #e8e8e8;
+  border-radius: 50px;
+  background: #fafafa;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-weight: 500;
+  user-select: none;
+}
+.poster-hint {
+  margin-top: 10px;
+  padding: 8px 14px;
+  background: #FFF8E1;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: #F57F17;
+}
+/* Poster Card */
+.card.poster-card {
+  grid-column: 1 / -1;
+}
+.card.poster-card .card-img-wrap {
+  aspect-ratio: 16 / 9;
+}
+.card.poster-card .card-body {
+  padding: 16px;
+}
+.card.poster-card .card-char {
+  font-size: 1.3rem;
+}
+.card.poster-card .card-pinyin {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+/* Responsive */
+@media (max-width: 600px) {
+  .header h1 { font-size: 1.4rem; }
+  .container { padding: 12px 10px; }
+  .char-input { font-size: 1.1rem; letter-spacing: 4px; }
+  .options-row { grid-template-columns: 1fr 1fr; }
+  .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .api-key-row { flex-direction: column; }
+  .api-key-row input { width: 100%; }
+  .scene-btn { font-size: 0.78rem; padding: 5px 10px; }
+  .scene-char-chip { width: 38px; height: 38px; font-size: 1rem; }
+  .scene-custom-row { flex-direction: column; }
+  .scene-custom-input { width: 100%; }
+  .mode-btn { padding: 7px 12px; font-size: 0.78rem; }
+  .poster-item-chip { font-size: 0.78rem; padding: 4px 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <span class="deco">⭐</span>
+  <span class="deco">🌈</span>
+  <span class="deco">☁️</span>
+  <span class="deco">✨</span>
+  <h1>🎨 识字小报生成器</h1>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="close-btn" onclick="closeLightbox()">&times;</button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<div class="container">
+  <!-- Settings -->
+  <div class="section">
+    <div class="section-header" id="settingsToggle">
+      <span>⚙️ API 设置</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="section-body" id="settingsBody">
+      <div class="api-key-row">
+        <input type="password" id="apiKeyInput" placeholder="输入 API Key（从 kie.ai 获取）">
+        <button class="btn btn-secondary btn-sm" onclick="saveApiKey()">保存</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleKeyVisibility()">显示</button>
+      </div>
+      <div class="cors-row">
+        <input type="checkbox" id="corsProxy">
+        <span>启用 CORS 代理（跨域请求失败时开启，通过 corsproxy.io 转发）</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input area -->
+  <div class="section">
+    <div class="section-body">
+      <!-- Mode toggle -->
+      <div class="mode-section">
+        <label>🎯 生成模式</label>
+        <div class="mode-toggle">
+          <button class="mode-btn active" data-mode="single" onclick="setMode('single')">🃏 单字识字卡</button>
+          <button class="mode-btn" data-mode="poster" onclick="setMode('poster')">🖼️ 场景识字海报</button>
+        </div>
+        <div class="mode-desc" id="modeDesc">每个汉字单独生成一张识字卡片</div>
+      </div>
+
+      <!-- Scene selection -->
+      <div class="scene-section">
+        <label>🎬 选择场景（可选）</label>
+        <div class="scene-buttons" id="sceneButtons"></div>
+        <div class="scene-custom-row">
+          <input type="text" class="scene-custom-input" id="sceneCustomInput"
+                 placeholder="或输入自定义场景，如：游乐场、图书馆..."
+                 autocomplete="off">
+          <button class="btn btn-sm btn-secondary" onclick="applyCustomScene()">确定</button>
+        </div>
+        <div class="scene-active-row" id="sceneActiveRow">
+          <span>当前场景：</span>
+          <span class="scene-active-tag" id="sceneActiveTag"></span>
+          <button class="scene-clear-btn" onclick="clearScene()">✕ 清除</button>
+        </div>
+        <div class="scene-chars-section" id="sceneCharsSection">
+          <label>推荐汉字（点击切换选中）</label>
+          <div class="scene-chars-grid" id="sceneCharsGrid"></div>
+        </div>
+      </div>
+
+      <input type="text" class="char-input" id="charInput"
+             placeholder="输入汉字，如：大 小 山 水 日 月"
+             autocomplete="off">
+      <div class="char-hint" id="charHint">输入想要生成识字海报的汉字，支持空格或逗号分隔</div>
+
+      <div class="options-row">
+        <div class="option-group">
+          <label>宽高比</label>
+          <select id="aspectRatio">
+            <option value="1:1">1:1 正方形</option>
+            <option value="3:4" selected>3:4 竖版</option>
+            <option value="4:3">4:3 横版</option>
+            <option value="2:3">2:3 竖版长</option>
+            <option value="3:2">3:2 横版长</option>
+            <option value="9:16">9:16 手机屏</option>
+            <option value="16:9">16:9 宽屏</option>
+          </select>
+        </div>
+        <div class="option-group">
+          <label>分辨率</label>
+          <select id="resolution">
+            <option value="1K">1K</option>
+            <option value="2K" selected>2K</option>
+            <option value="4K">4K</option>
+          </select>
+        </div>
+        <div class="option-group">
+          <label>输出格式</label>
+          <select id="outputFormat">
+            <option value="png" selected>PNG</option>
+            <option value="jpg">JPG</option>
+          </select>
+        </div>
+        <div class="option-group">
+          <label>画风</label>
+          <select id="artStyle">
+            <option value="cartoon">🎨 卡通风</option>
+            <option value="watercolor">🖌️ 水彩风</option>
+            <option value="crayon">🖍️ 蜡笔画</option>
+            <option value="papercut">✂️ 剪纸风</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="generate-row">
+        <button class="btn-generate" id="generateBtn" onclick="startGeneration()">
+          ✨ 生成识字小报
+        </button>
+        <button class="btn-stop" id="stopBtn" style="display:none" onclick="stopGeneration()">
+          ⏹ 停止
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="section progress-section" id="progressSection">
+    <div class="section-body">
+      <div class="progress-queue" id="progressQueue"></div>
+    </div>
+  </div>
+
+  <!-- Gallery -->
+  <div class="section gallery-section" id="gallerySection">
+    <div class="section-header">
+      <span>🖼️ 生成结果</span>
+      <button class="btn btn-sm btn-outline" onclick="downloadAll()">📦 全部下载</button>
+    </div>
+    <div class="section-body">
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== State =====
+let isGenerating = false;
+let shouldStop = false;
+let generatedResults = []; // {char, pinyin, url, status}
+let activeScene = null;       // 当前选中的场景 { key, name, icon, bgDesc, chars? }
+let selectedSceneChars = [];  // 已选中的推荐汉字
+let generationMode = 'single'; // 'single' or 'poster'
+let posterModeFirstSwitch = true; // track if first time switching to poster mode
+
+// ===== Mode Toggle =====
+function setMode(mode) {
+  if (isGenerating) {
+    showToast('生成中不能切换模式', 'warn');
+    return;
+  }
+  generationMode = mode;
+
+  // Update toggle buttons
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  const modeDesc = document.getElementById('modeDesc');
+  const charInputEl = document.getElementById('charInput');
+  const charHint = document.getElementById('charHint');
+  const sceneLabel = document.querySelector('.scene-section > label');
+  const generateBtn = document.getElementById('generateBtn');
+
+  if (mode === 'poster') {
+    modeDesc.textContent = '生成一张大场景图，图中所有物品旁标注中文';
+    charInputEl.style.display = 'none';
+    charHint.style.display = 'none';
+    sceneLabel.textContent = '🎬 选择场景（必选）';
+    generateBtn.textContent = '✨ 生成场景海报';
+
+    // First switch: recommend 16:9 and 4K
+    if (posterModeFirstSwitch) {
+      document.getElementById('aspectRatio').value = '16:9';
+      document.getElementById('resolution').value = '4K';
+      posterModeFirstSwitch = false;
+    }
+
+    // Re-render scene chars section for poster mode if a scene is active
+    if (activeScene && activeScene.key !== '__custom__') {
+      renderPosterPreview(activeScene.key);
+    }
+  } else {
+    modeDesc.textContent = '每个汉字单独生成一张识字卡片';
+    charInputEl.style.display = '';
+    charHint.style.display = '';
+    sceneLabel.textContent = '🎬 选择场景（可选）';
+    generateBtn.textContent = '✨ 生成识字小报';
+
+    // Re-render scene chars section for single mode if a scene is active
+    if (activeScene && activeScene.key !== '__custom__') {
+      const scene = SCENE_MAP[activeScene.key];
+      if (scene) {
+        selectedSceneChars = [...scene.chars];
+        renderSceneChars(scene.chars);
+        const sceneCharsSection = document.getElementById('sceneCharsSection');
+        sceneCharsSection.querySelector('label').textContent = '推荐汉字（点击切换选中）';
+        sceneCharsSection.classList.add('visible');
+        syncCharsToInput();
+      }
+    }
+  }
+}
+
+function renderPosterPreview(key) {
+  const scene = SCENE_MAP[key];
+  if (!scene || !scene.posterItems) return;
+
+  const sceneCharsSection = document.getElementById('sceneCharsSection');
+  const grid = document.getElementById('sceneCharsGrid');
+  sceneCharsSection.querySelector('label').textContent = '海报包含物品标签预览';
+  sceneCharsSection.classList.add('visible');
+
+  grid.innerHTML = '';
+  scene.posterItems.forEach(item => {
+    const chip = document.createElement('span');
+    chip.className = 'poster-item-chip';
+    chip.textContent = `${item.label}（${item.pinyin}）`;
+    grid.appendChild(chip);
+  });
+
+  // Add hint
+  let hint = sceneCharsSection.querySelector('.poster-hint');
+  if (!hint) {
+    hint = document.createElement('div');
+    hint.className = 'poster-hint';
+    sceneCharsSection.appendChild(hint);
+  }
+  hint.textContent = '💡 建议使用 16:9 宽屏 + 4K 分辨率以获得最佳效果';
+  hint.style.display = '';
+}
+
+// ===== Toast =====
+function showToast(msg, type = 'info', duration = 3500) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, duration);
+}
+
+// ===== Settings =====
+const settingsToggle = document.getElementById('settingsToggle');
+const settingsBody = document.getElementById('settingsBody');
+const apiKeyInput = document.getElementById('apiKeyInput');
+const corsCheckbox = document.getElementById('corsProxy');
+
+settingsToggle.addEventListener('click', () => {
+  settingsToggle.classList.toggle('collapsed');
+  settingsBody.classList.toggle('hidden');
+});
+
+// Load saved state
+apiKeyInput.value = localStorage.getItem('kie_api_key') || '';
+corsCheckbox.checked = localStorage.getItem('kie_cors_proxy') === 'true';
+corsCheckbox.addEventListener('change', () => {
+  localStorage.setItem('kie_cors_proxy', corsCheckbox.checked);
+});
+
+// Collapse settings if key exists
+if (apiKeyInput.value) {
+  settingsToggle.classList.add('collapsed');
+  settingsBody.classList.add('hidden');
+}
+
+function saveApiKey() {
+  const key = apiKeyInput.value.trim();
+  if (!key) { showToast('请输入 API Key', 'warn'); return; }
+  localStorage.setItem('kie_api_key', key);
+  showToast('API Key 已保存', 'success');
+  settingsToggle.classList.add('collapsed');
+  settingsBody.classList.add('hidden');
+}
+
+function toggleKeyVisibility() {
+  const inp = apiKeyInput;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function getApiKey() {
+  return (apiKeyInput.value || localStorage.getItem('kie_api_key') || '').trim();
+}
+
+// ===== Art Style Map =====
+const STYLE_MAP = {
+  cartoon: 'cute cartoon',
+  watercolor: 'soft watercolor painting',
+  crayon: 'colorful crayon drawing',
+  papercut: 'traditional Chinese paper-cut art'
+};
+
+// ===== Scene Map =====
+const SCENE_MAP = {
+  hospital: {
+    name: '医院', icon: '🏥',
+    bgDesc: 'a bright, friendly children\'s hospital with colorful walls, cartoon decorations, and kind medical staff',
+    chars: ['医','药','病','针','护','痛','热','冷','头','手','心','口'],
+    posterItems: [
+      { label: '医生', pinyin: 'yī shēng', desc: 'a friendly doctor in a white coat with a stethoscope' },
+      { label: '护士', pinyin: 'hù shi', desc: 'a kind nurse in uniform carrying a tray' },
+      { label: '药', pinyin: 'yào', desc: 'colorful medicine bottles on a pharmacy shelf' },
+      { label: '针', pinyin: 'zhēn', desc: 'a small syringe with a tiny needle and a band-aid nearby' },
+      { label: '病床', pinyin: 'bìng chuáng', desc: 'a hospital bed with clean white sheets and a pillow' },
+      { label: '体温计', pinyin: 'tǐ wēn jì', desc: 'a thermometer showing a temperature reading' },
+      { label: '听诊器', pinyin: 'tīng zhěn qì', desc: 'a stethoscope hanging around a doctor\'s neck' },
+      { label: '绷带', pinyin: 'bēng dài', desc: 'a roll of white bandage and a bandaged arm' },
+      { label: '轮椅', pinyin: 'lún yǐ', desc: 'a wheelchair parked near the hospital entrance' },
+      { label: '救护车', pinyin: 'jiù hù chē', desc: 'a red and white ambulance parked outside the hospital' },
+      { label: '口罩', pinyin: 'kǒu zhào', desc: 'a medical face mask worn by a nurse' },
+      { label: '手套', pinyin: 'shǒu tào', desc: 'a pair of blue medical gloves on a tray' },
+      { label: '挂号', pinyin: 'guà hào', desc: 'a registration desk with a friendly receptionist' },
+      { label: '药房', pinyin: 'yào fáng', desc: 'a pharmacy window with shelves of medicine behind it' },
+      { label: '病人', pinyin: 'bìng rén', desc: 'a child patient sitting on a bed looking brave' },
+      { label: '心', pinyin: 'xīn', desc: 'a red heart symbol on a heart monitor screen' }
+    ]
+  },
+  supermarket: {
+    name: '超市', icon: '🛒',
+    bgDesc: 'a cheerful supermarket with colorful shelves full of fruits, vegetables, and snacks',
+    chars: ['买','卖','菜','果','米','面','肉','蛋','鱼','瓜','糖','瓶'],
+    posterItems: [
+      { label: '苹果', pinyin: 'píng guǒ', desc: 'red apples stacked on a fruit display' },
+      { label: '香蕉', pinyin: 'xiāng jiāo', desc: 'a bunch of yellow bananas on a shelf' },
+      { label: '牛奶', pinyin: 'niú nǎi', desc: 'a carton of milk in the dairy refrigerator' },
+      { label: '面包', pinyin: 'miàn bāo', desc: 'freshly baked bread loaves on a bakery rack' },
+      { label: '鸡蛋', pinyin: 'jī dàn', desc: 'a carton of eggs in the refrigerated section' },
+      { label: '鱼', pinyin: 'yú', desc: 'fresh fish on ice at the seafood counter' },
+      { label: '肉', pinyin: 'ròu', desc: 'cuts of red meat on a butcher display tray' },
+      { label: '蔬菜', pinyin: 'shū cài', desc: 'fresh green vegetables in a produce bin' },
+      { label: '米', pinyin: 'mǐ', desc: 'a large bag of white rice on a bottom shelf' },
+      { label: '饮料', pinyin: 'yǐn liào', desc: 'colorful bottled drinks lined up in a cooler' },
+      { label: '糖果', pinyin: 'táng guǒ', desc: 'wrapped candies and lollipops in a candy aisle' },
+      { label: '购物车', pinyin: 'gòu wù chē', desc: 'a shopping cart being pushed by a child' },
+      { label: '收银台', pinyin: 'shōu yín tái', desc: 'a cash register counter with a friendly cashier' },
+      { label: '价格', pinyin: 'jià gé', desc: 'a bright price tag hanging from a shelf' },
+      { label: '袋子', pinyin: 'dài zi', desc: 'a paper shopping bag being packed with groceries' },
+      { label: '冰淇淋', pinyin: 'bīng qí lín', desc: 'colorful ice cream tubs in a freezer display' },
+      { label: '饼干', pinyin: 'bǐng gān', desc: 'boxes of cookies on a snack shelf' },
+      { label: '酱油', pinyin: 'jiàng yóu', desc: 'a bottle of soy sauce in the condiments aisle' }
+    ]
+  },
+  park: {
+    name: '公园', icon: '🌳',
+    bgDesc: 'a sunny park with green trees, flowers, a playground, and children playing happily',
+    chars: ['花','草','树','鸟','虫','风','跑','跳','玩','球','狗','走'],
+    posterItems: [
+      { label: '大树', pinyin: 'dà shù', desc: 'a big green tree with a thick trunk and spreading branches' },
+      { label: '花', pinyin: 'huā', desc: 'colorful flowers blooming in a garden bed' },
+      { label: '草地', pinyin: 'cǎo dì', desc: 'a lush green grass lawn where children play' },
+      { label: '滑梯', pinyin: 'huá tī', desc: 'a colorful playground slide with a child sliding down' },
+      { label: '秋千', pinyin: 'qiū qiān', desc: 'a swing set with a child swinging happily' },
+      { label: '长椅', pinyin: 'cháng yǐ', desc: 'a park bench under a shady tree' },
+      { label: '风筝', pinyin: 'fēng zhēng', desc: 'a colorful kite flying high in the blue sky' },
+      { label: '小鸟', pinyin: 'xiǎo niǎo', desc: 'a cheerful bird singing on a tree branch' },
+      { label: '蝴蝶', pinyin: 'hú dié', desc: 'a beautiful butterfly flying near flowers' },
+      { label: '池塘', pinyin: 'chí táng', desc: 'a small pond with lily pads and goldfish' },
+      { label: '小狗', pinyin: 'xiǎo gǒu', desc: 'a friendly puppy running on the grass' },
+      { label: '自行车', pinyin: 'zì xíng chē', desc: 'a child riding a bicycle on the park path' },
+      { label: '气球', pinyin: 'qì qiú', desc: 'colorful balloons held by a child' },
+      { label: '喷泉', pinyin: 'pēn quán', desc: 'a water fountain spraying in the center of the park' },
+      { label: '小路', pinyin: 'xiǎo lù', desc: 'a winding stone path through the park' },
+      { label: '垃圾桶', pinyin: 'lā jī tǒng', desc: 'a green trash bin on the side of the path' }
+    ]
+  },
+  school: {
+    name: '学校', icon: '🏫',
+    bgDesc: 'a bright and welcoming school with classrooms, a blackboard, desks, and happy students',
+    chars: ['学','书','笔','纸','字','课','读','写','画','老','师','校'],
+    posterItems: [
+      { label: '黑板', pinyin: 'hēi bǎn', desc: 'a green blackboard with chalk writing on the wall' },
+      { label: '课桌', pinyin: 'kè zhuō', desc: 'a wooden student desk with books on it' },
+      { label: '椅子', pinyin: 'yǐ zi', desc: 'a student chair next to a desk' },
+      { label: '书包', pinyin: 'shū bāo', desc: 'a colorful school backpack hanging on a hook' },
+      { label: '铅笔', pinyin: 'qiān bǐ', desc: 'a set of sharp pencils in a pencil case' },
+      { label: '橡皮', pinyin: 'xiàng pí', desc: 'a pink eraser on a desk' },
+      { label: '尺子', pinyin: 'chǐ zi', desc: 'a transparent ruler on a notebook' },
+      { label: '书', pinyin: 'shū', desc: 'a stack of colorful textbooks on a shelf' },
+      { label: '地球仪', pinyin: 'dì qiú yí', desc: 'a globe on the teacher\'s desk' },
+      { label: '老师', pinyin: 'lǎo shī', desc: 'a kind teacher standing at the front of class pointing at the board' },
+      { label: '学生', pinyin: 'xué shēng', desc: 'students sitting at desks raising their hands' },
+      { label: '国旗', pinyin: 'guó qí', desc: 'a flag hanging at the front of the classroom' },
+      { label: '粉笔', pinyin: 'fěn bǐ', desc: 'pieces of colored chalk in a box' },
+      { label: '作业', pinyin: 'zuò yè', desc: 'a homework notebook open on a desk with writing' },
+      { label: '钟', pinyin: 'zhōng', desc: 'a round wall clock showing the time' },
+      { label: '窗户', pinyin: 'chuāng hu', desc: 'a large window with sunlight streaming through' }
+    ]
+  },
+  kitchen: {
+    name: '厨房', icon: '🍳',
+    bgDesc: 'a warm family kitchen with pots, pans, utensils, and delicious food being prepared',
+    chars: ['火','水','饭','菜','刀','碗','盘','杯','吃','喝','米','蛋'],
+    posterItems: [
+      { label: '锅', pinyin: 'guō', desc: 'a cooking pot on the stove with steam rising' },
+      { label: '碗', pinyin: 'wǎn', desc: 'a stack of colorful ceramic bowls' },
+      { label: '盘子', pinyin: 'pán zi', desc: 'white plates arranged on a shelf' },
+      { label: '筷子', pinyin: 'kuài zi', desc: 'a pair of wooden chopsticks on a chopstick rest' },
+      { label: '勺子', pinyin: 'sháo zi', desc: 'a soup ladle and a small spoon on the counter' },
+      { label: '刀', pinyin: 'dāo', desc: 'a kitchen knife on a cutting board with vegetables' },
+      { label: '冰箱', pinyin: 'bīng xiāng', desc: 'a tall refrigerator with magnets on the door' },
+      { label: '微波炉', pinyin: 'wēi bō lú', desc: 'a microwave oven on the kitchen counter' },
+      { label: '水龙头', pinyin: 'shuǐ lóng tóu', desc: 'a faucet running water into a sink' },
+      { label: '炉灶', pinyin: 'lú zào', desc: 'a gas stove with blue flames cooking food' },
+      { label: '米饭', pinyin: 'mǐ fàn', desc: 'a bowl of steaming white rice' },
+      { label: '鸡蛋', pinyin: 'jī dàn', desc: 'eggs in a basket on the counter' },
+      { label: '蔬菜', pinyin: 'shū cài', desc: 'fresh vegetables being washed in the sink' },
+      { label: '水果', pinyin: 'shuǐ guǒ', desc: 'a fruit basket with apples, oranges and bananas' },
+      { label: '围裙', pinyin: 'wéi qún', desc: 'a cute cooking apron hanging on a hook' },
+      { label: '杯子', pinyin: 'bēi zi', desc: 'colorful mugs hanging on hooks under a cabinet' }
+    ]
+  },
+  zoo: {
+    name: '动物园', icon: '🦁',
+    bgDesc: 'a colorful zoo with various animal enclosures, green paths, and excited children visiting',
+    chars: ['虎','象','猴','熊','鹿','蛇','龟','狮','鸟','鱼','龙','鹅'],
+    posterItems: [
+      { label: '狮子', pinyin: 'shī zi', desc: 'a proud lion with a big mane resting on a rock' },
+      { label: '大象', pinyin: 'dà xiàng', desc: 'a large elephant spraying water with its trunk' },
+      { label: '猴子', pinyin: 'hóu zi', desc: 'a playful monkey swinging on a rope' },
+      { label: '长颈鹿', pinyin: 'cháng jǐng lù', desc: 'a tall giraffe eating leaves from a high tree' },
+      { label: '熊猫', pinyin: 'xióng māo', desc: 'a cute panda munching on bamboo' },
+      { label: '老虎', pinyin: 'lǎo hǔ', desc: 'a striped tiger walking in its enclosure' },
+      { label: '斑马', pinyin: 'bān mǎ', desc: 'a black and white zebra standing in grass' },
+      { label: '企鹅', pinyin: 'qǐ é', desc: 'penguins waddling near an icy pool' },
+      { label: '鹦鹉', pinyin: 'yīng wǔ', desc: 'a colorful parrot perched on a branch' },
+      { label: '蛇', pinyin: 'shé', desc: 'a snake coiled behind glass in the reptile house' },
+      { label: '乌龟', pinyin: 'wū guī', desc: 'a turtle slowly walking on the ground' },
+      { label: '鳄鱼', pinyin: 'è yú', desc: 'a crocodile resting by a small pond' },
+      { label: '河马', pinyin: 'hé mǎ', desc: 'a hippo half-submerged in a pool of water' },
+      { label: '孔雀', pinyin: 'kǒng què', desc: 'a peacock displaying its beautiful tail feathers' },
+      { label: '门票', pinyin: 'mén piào', desc: 'a zoo entrance ticket booth with a friendly attendant' },
+      { label: '地图', pinyin: 'dì tú', desc: 'a colorful zoo map on a signpost' }
+    ]
+  },
+  beach: {
+    name: '海边', icon: '🏖️',
+    bgDesc: 'a beautiful sandy beach with blue ocean waves, seashells, sailboats, and a sunny sky',
+    chars: ['海','水','沙','鱼','船','风','日','云','蓝','白','贝','浪'],
+    posterItems: [
+      { label: '大海', pinyin: 'dà hǎi', desc: 'the vast blue ocean stretching to the horizon' },
+      { label: '沙滩', pinyin: 'shā tān', desc: 'golden sand on the beach with footprints' },
+      { label: '浪花', pinyin: 'làng huā', desc: 'white ocean waves crashing on the shore' },
+      { label: '贝壳', pinyin: 'bèi ké', desc: 'colorful seashells scattered on the sand' },
+      { label: '螃蟹', pinyin: 'páng xiè', desc: 'a small crab crawling on the beach' },
+      { label: '海星', pinyin: 'hǎi xīng', desc: 'a pink starfish on a wet rock' },
+      { label: '帆船', pinyin: 'fān chuán', desc: 'a white sailboat on the blue sea' },
+      { label: '太阳', pinyin: 'tài yáng', desc: 'a bright sun shining in the clear sky' },
+      { label: '遮阳伞', pinyin: 'zhē yáng sǎn', desc: 'a colorful beach umbrella stuck in the sand' },
+      { label: '沙堡', pinyin: 'shā bǎo', desc: 'a sandcastle built by children on the beach' },
+      { label: '泳衣', pinyin: 'yǒng yī', desc: 'a child wearing a swimsuit near the water' },
+      { label: '救生圈', pinyin: 'jiù shēng quān', desc: 'an orange life buoy on the beach' },
+      { label: '椰子树', pinyin: 'yē zi shù', desc: 'a palm tree with coconuts leaning over the beach' },
+      { label: '海鸥', pinyin: 'hǎi ōu', desc: 'seagulls flying over the water' },
+      { label: '冲浪板', pinyin: 'chōng làng bǎn', desc: 'a colorful surfboard standing in the sand' },
+      { label: '水母', pinyin: 'shuǐ mǔ', desc: 'a translucent jellyfish floating in shallow water' }
+    ]
+  },
+  farm: {
+    name: '农场', icon: '🌾',
+    bgDesc: 'a peaceful farm with barns, fences, green fields, and farm animals roaming around',
+    chars: ['牛','羊','猪','鸡','鸭','鹅','马','狗','田','草','果','种'],
+    posterItems: [
+      { label: '牛', pinyin: 'niú', desc: 'a spotted dairy cow standing in a green pasture' },
+      { label: '羊', pinyin: 'yáng', desc: 'fluffy white sheep grazing on grass' },
+      { label: '猪', pinyin: 'zhū', desc: 'a pink pig rolling in a mud puddle' },
+      { label: '鸡', pinyin: 'jī', desc: 'a hen with chicks pecking at grain' },
+      { label: '鸭子', pinyin: 'yā zi', desc: 'ducks swimming in a small farm pond' },
+      { label: '马', pinyin: 'mǎ', desc: 'a brown horse standing by a wooden fence' },
+      { label: '谷仓', pinyin: 'gǔ cāng', desc: 'a big red barn with its doors open' },
+      { label: '拖拉机', pinyin: 'tuō lā jī', desc: 'a green tractor parked near the field' },
+      { label: '稻草人', pinyin: 'dào cǎo rén', desc: 'a scarecrow with a hat standing in a crop field' },
+      { label: '麦子', pinyin: 'mài zi', desc: 'golden wheat stalks waving in the wind' },
+      { label: '玉米', pinyin: 'yù mǐ', desc: 'tall corn stalks with ripe yellow corn' },
+      { label: '苹果树', pinyin: 'píng guǒ shù', desc: 'an apple tree full of red apples' },
+      { label: '水井', pinyin: 'shuǐ jǐng', desc: 'an old stone water well with a bucket' },
+      { label: '栅栏', pinyin: 'zhà lan', desc: 'a white wooden fence around the farm' },
+      { label: '狗', pinyin: 'gǒu', desc: 'a farm dog sitting by the barn door' },
+      { label: '向日葵', pinyin: 'xiàng rì kuí', desc: 'tall sunflowers facing the sun at the field edge' }
+    ]
+  },
+  home: {
+    name: '家里', icon: '🏠',
+    bgDesc: 'a cozy home interior with a living room, furniture, warm lighting, and a happy family',
+    chars: ['家','门','窗','床','桌','椅','灯','电','爸','妈','哥','姐'],
+    posterItems: [
+      { label: '沙发', pinyin: 'shā fā', desc: 'a comfortable sofa with cushions in the living room' },
+      { label: '电视', pinyin: 'diàn shì', desc: 'a flat-screen TV showing a cartoon on the wall' },
+      { label: '桌子', pinyin: 'zhuō zi', desc: 'a wooden dining table set with plates and cups' },
+      { label: '椅子', pinyin: 'yǐ zi', desc: 'chairs arranged around the dining table' },
+      { label: '台灯', pinyin: 'tái dēng', desc: 'a desk lamp glowing on a bedside table' },
+      { label: '书架', pinyin: 'shū jià', desc: 'a bookshelf filled with colorful books' },
+      { label: '窗户', pinyin: 'chuāng hu', desc: 'a window with curtains and sunlight coming through' },
+      { label: '门', pinyin: 'mén', desc: 'the front door with a welcome mat' },
+      { label: '地毯', pinyin: 'dì tǎn', desc: 'a soft colorful rug on the living room floor' },
+      { label: '钟', pinyin: 'zhōng', desc: 'a wall clock showing the time' },
+      { label: '花瓶', pinyin: 'huā píng', desc: 'a vase with fresh flowers on the table' },
+      { label: '冰箱', pinyin: 'bīng xiāng', desc: 'a refrigerator in the kitchen area with drawings on it' },
+      { label: '床', pinyin: 'chuáng', desc: 'a cozy bed with a colorful quilt visible through a bedroom door' },
+      { label: '玩具', pinyin: 'wán jù', desc: 'toys scattered on the floor near the sofa' },
+      { label: '拖鞋', pinyin: 'tuō xié', desc: 'pairs of slippers neatly placed at the entrance' },
+      { label: '鱼缸', pinyin: 'yú gāng', desc: 'a fish tank with goldfish on a shelf' }
+    ]
+  },
+  space: {
+    name: '太空', icon: '🚀',
+    bgDesc: 'a magnificent outer space scene with planets, stars, rockets, and colorful nebulae',
+    chars: ['星','月','日','天','火','光','飞','高','远','大','空','亮'],
+    posterItems: [
+      { label: '火箭', pinyin: 'huǒ jiàn', desc: 'a rocket ship blasting off with flames and smoke' },
+      { label: '地球', pinyin: 'dì qiú', desc: 'the blue and green Earth floating in space' },
+      { label: '月亮', pinyin: 'yuè liang', desc: 'the moon with visible craters glowing silver' },
+      { label: '太阳', pinyin: 'tài yáng', desc: 'the bright sun with golden rays and solar flares' },
+      { label: '星星', pinyin: 'xīng xing', desc: 'twinkling stars scattered across the dark sky' },
+      { label: '宇航员', pinyin: 'yǔ háng yuán', desc: 'an astronaut in a spacesuit floating in zero gravity' },
+      { label: '卫星', pinyin: 'wèi xīng', desc: 'a satellite with solar panels orbiting the Earth' },
+      { label: '飞碟', pinyin: 'fēi dié', desc: 'a UFO with colorful lights hovering in space' },
+      { label: '土星', pinyin: 'tǔ xīng', desc: 'the planet Saturn with its beautiful rings' },
+      { label: '彗星', pinyin: 'huì xīng', desc: 'a comet with a bright tail streaking across space' },
+      { label: '空间站', pinyin: 'kōng jiān zhàn', desc: 'a space station with modules connected together' },
+      { label: '望远镜', pinyin: 'wàng yuǎn jìng', desc: 'a telescope pointed at the stars on a platform' },
+      { label: '银河', pinyin: 'yín hé', desc: 'the Milky Way galaxy as a glowing band of stars' },
+      { label: '流星', pinyin: 'liú xīng', desc: 'a shooting star leaving a bright trail' },
+      { label: '星云', pinyin: 'xīng yún', desc: 'a colorful nebula cloud glowing with pink and purple' },
+      { label: '外星人', pinyin: 'wài xīng rén', desc: 'a cute friendly alien waving from behind a planet' }
+    ]
+  }
+};
+
+// ===== Chinese Character Dictionary (~300 chars) =====
+const CHAR_DICT = {
+  // 自然 - Nature
+  '天': {pinyin:'tiān', meaning:'a bright blue sky with fluffy white clouds and golden sunshine'},
+  '地': {pinyin:'dì', meaning:'a green earth with rolling hills, flowers and little trees'},
+  '日': {pinyin:'rì', meaning:'a warm smiling sun with golden rays shining brightly'},
+  '月': {pinyin:'yuè', meaning:'a crescent moon glowing softly in a starry night sky'},
+  '星': {pinyin:'xīng', meaning:'twinkling stars sparkling in the dark night sky'},
+  '山': {pinyin:'shān', meaning:'tall green mountains with snow-capped peaks and pine trees'},
+  '水': {pinyin:'shuǐ', meaning:'clear blue water flowing in a gentle stream with fish'},
+  '火': {pinyin:'huǒ', meaning:'a warm campfire with orange and red dancing flames'},
+  '风': {pinyin:'fēng', meaning:'wind blowing through trees with leaves swirling in the air'},
+  '雨': {pinyin:'yǔ', meaning:'raindrops falling from clouds with a child holding a colorful umbrella'},
+  '雪': {pinyin:'xuě', meaning:'white snowflakes falling gently with a happy snowman'},
+  '云': {pinyin:'yún', meaning:'white fluffy clouds floating in a blue sky'},
+  '石': {pinyin:'shí', meaning:'smooth colorful pebbles and rocks by a stream'},
+  '土': {pinyin:'tǔ', meaning:'brown earth soil with a small green sprout growing'},
+  '田': {pinyin:'tián', meaning:'green rice paddies with neat rows in the countryside'},
+  '河': {pinyin:'hé', meaning:'a wide river flowing through green meadows'},
+  '海': {pinyin:'hǎi', meaning:'a vast blue ocean with gentle waves and a sailing boat'},
+  '湖': {pinyin:'hú', meaning:'a calm lake surrounded by trees reflecting in the water'},
+  '林': {pinyin:'lín', meaning:'a lush green forest with tall trees and dappled sunlight'},
+  '花': {pinyin:'huā', meaning:'colorful flowers blooming in a garden with butterflies'},
+  '草': {pinyin:'cǎo', meaning:'soft green grass swaying gently in a meadow'},
+  '树': {pinyin:'shù', meaning:'a big green tree with a thick trunk and spreading branches'},
+  '叶': {pinyin:'yè', meaning:'green leaves on a branch with dewdrops glistening'},
+  '果': {pinyin:'guǒ', meaning:'ripe colorful fruits hanging on a tree branch'},
+  '木': {pinyin:'mù', meaning:'a simple wooden log with tree rings and a small bird perched on top'},
+  '竹': {pinyin:'zhú', meaning:'tall green bamboo stalks swaying in the breeze'},
+  '泉': {pinyin:'quán', meaning:'a bubbling spring of clear water from rocks'},
+  '冰': {pinyin:'bīng', meaning:'sparkling ice crystals and icicles glistening in sunlight'},
+  '沙': {pinyin:'shā', meaning:'golden sand on a beach with small shells and starfish'},
+  '岛': {pinyin:'dǎo', meaning:'a small tropical island with palm trees in blue ocean'},
+  // 动物 - Animals
+  '鱼': {pinyin:'yú', meaning:'a cute colorful fish swimming in clear water with bubbles'},
+  '鸟': {pinyin:'niǎo', meaning:'a cheerful little bird singing on a tree branch'},
+  '虫': {pinyin:'chóng', meaning:'a friendly caterpillar crawling on a green leaf'},
+  '马': {pinyin:'mǎ', meaning:'a beautiful horse galloping through a green meadow'},
+  '牛': {pinyin:'niú', meaning:'a gentle cow standing in a sunny farm pasture'},
+  '羊': {pinyin:'yáng', meaning:'a fluffy white sheep in a green field with flowers'},
+  '猪': {pinyin:'zhū', meaning:'a cute pink pig with a curly tail playing happily'},
+  '狗': {pinyin:'gǒu', meaning:'a friendly puppy wagging its tail with big happy eyes'},
+  '猫': {pinyin:'māo', meaning:'a cute kitten with soft fur playing with a ball of yarn'},
+  '鸡': {pinyin:'jī', meaning:'a rooster crowing at sunrise on a farm fence'},
+  '鸭': {pinyin:'yā', meaning:'a yellow duckling swimming in a pond with lily pads'},
+  '兔': {pinyin:'tù', meaning:'a white bunny rabbit with long ears eating a carrot'},
+  '龙': {pinyin:'lóng', meaning:'a friendly Chinese dragon dancing among clouds'},
+  '虎': {pinyin:'hǔ', meaning:'a cute tiger cub with orange and black stripes'},
+  '蛇': {pinyin:'shé', meaning:'a colorful little snake coiled on a warm rock'},
+  '鼠': {pinyin:'shǔ', meaning:'a tiny mouse nibbling on a piece of cheese'},
+  '象': {pinyin:'xiàng', meaning:'a large friendly elephant spraying water with its trunk'},
+  '猴': {pinyin:'hóu', meaning:'a playful monkey swinging on a tree vine'},
+  '熊': {pinyin:'xióng', meaning:'a cuddly bear sitting and eating honey from a pot'},
+  '蝴': {pinyin:'hú', meaning:'a beautiful butterfly with colorful patterned wings'},
+  '蜂': {pinyin:'fēng', meaning:'a busy little bee collecting nectar from flowers'},
+  '蚂': {pinyin:'mǎ', meaning:'a small ant carrying food on a trail'},
+  '蚁': {pinyin:'yǐ', meaning:'tiny ants working together to carry a leaf'},
+  '龟': {pinyin:'guī', meaning:'a green turtle slowly walking with its shell'},
+  '蛙': {pinyin:'wā', meaning:'a green frog sitting on a lily pad in a pond'},
+  '鹅': {pinyin:'é', meaning:'a white goose swimming gracefully on a lake'},
+  '狮': {pinyin:'shī', meaning:'a proud lion with a big fluffy golden mane'},
+  '鹿': {pinyin:'lù', meaning:'a gentle deer with beautiful antlers in a forest'},
+  '鲸': {pinyin:'jīng', meaning:'a big blue whale swimming in the deep ocean'},
+  '鲨': {pinyin:'shā', meaning:'a cartoon shark with a big toothy grin swimming'},
+  // 人体 - Body
+  '人': {pinyin:'rén', meaning:'a happy child standing with arms spread wide'},
+  '口': {pinyin:'kǒu', meaning:'a smiling mouth showing a big happy grin'},
+  '手': {pinyin:'shǒu', meaning:'a friendly waving hand with five fingers'},
+  '足': {pinyin:'zú', meaning:'a pair of feet wearing colorful shoes stepping happily'},
+  '目': {pinyin:'mù', meaning:'a pair of bright sparkling eyes with long eyelashes'},
+  '耳': {pinyin:'ěr', meaning:'a big ear listening to music notes floating in the air'},
+  '头': {pinyin:'tóu', meaning:'a cute round head with a happy smiling face'},
+  '心': {pinyin:'xīn', meaning:'a big red heart shape glowing with warmth and love'},
+  '牙': {pinyin:'yá', meaning:'a row of clean white shiny teeth with a big smile'},
+  '舌': {pinyin:'shé', meaning:'a playful tongue sticking out tasting an ice cream'},
+  // 数字 - Numbers
+  '一': {pinyin:'yī', meaning:'one single bright red apple on a table'},
+  '二': {pinyin:'èr', meaning:'two cute kittens sitting side by side'},
+  '三': {pinyin:'sān', meaning:'three colorful balloons floating in the sky'},
+  '四': {pinyin:'sì', meaning:'four happy butterflies flying around flowers'},
+  '五': {pinyin:'wǔ', meaning:'five golden stars arranged in a circle'},
+  '六': {pinyin:'liù', meaning:'six colorful candies in a jar'},
+  '七': {pinyin:'qī', meaning:'a beautiful rainbow with seven colors arching across the sky'},
+  '八': {pinyin:'bā', meaning:'eight little ducklings swimming in a row'},
+  '九': {pinyin:'jiǔ', meaning:'nine red lanterns hanging in a festive scene'},
+  '十': {pinyin:'shí', meaning:'ten fingers on two hands spread open'},
+  '百': {pinyin:'bǎi', meaning:'one hundred colorful flowers in a big garden'},
+  '千': {pinyin:'qiān', meaning:'a thousand origami paper cranes hanging together'},
+  '万': {pinyin:'wàn', meaning:'ten thousand twinkling stars filling the night sky'},
+  // 大小方位 - Size & Direction
+  '大': {pinyin:'dà', meaning:'a large friendly elephant standing tall next to a tiny mouse'},
+  '小': {pinyin:'xiǎo', meaning:'a tiny ladybug sitting on a big green leaf'},
+  '多': {pinyin:'duō', meaning:'many colorful marbles spilling from a bag'},
+  '少': {pinyin:'shǎo', meaning:'just a few drops of water on a leaf'},
+  '上': {pinyin:'shàng', meaning:'a bird flying upward above the clouds'},
+  '下': {pinyin:'xià', meaning:'rain drops falling down from a cloud'},
+  '左': {pinyin:'zuǒ', meaning:'a child pointing to the left direction'},
+  '右': {pinyin:'yòu', meaning:'a child pointing to the right direction'},
+  '前': {pinyin:'qián', meaning:'a child walking forward on a path'},
+  '后': {pinyin:'hòu', meaning:'a child looking behind at footprints on a path'},
+  '中': {pinyin:'zhōng', meaning:'a red dot right in the center of a circle'},
+  '里': {pinyin:'lǐ', meaning:'a kitten peeking from inside a cozy box'},
+  '外': {pinyin:'wài', meaning:'a puppy looking outside through a window'},
+  '高': {pinyin:'gāo', meaning:'a tall giraffe reaching up to eat leaves from a tree'},
+  '低': {pinyin:'dī', meaning:'a small turtle walking close to the ground'},
+  '长': {pinyin:'cháng', meaning:'a very long friendly snake stretching across the scene'},
+  '短': {pinyin:'duǎn', meaning:'a short chubby penguin standing cutely'},
+  '远': {pinyin:'yuǎn', meaning:'a distant mountain far away on the horizon'},
+  '近': {pinyin:'jìn', meaning:'a butterfly very close to a child\'s nose'},
+  // 颜色 - Colors
+  '红': {pinyin:'hóng', meaning:'a bright red apple and red roses together'},
+  '黄': {pinyin:'huáng', meaning:'a bright yellow sunflower under sunshine'},
+  '蓝': {pinyin:'lán', meaning:'a clear blue sky reflected in calm blue water'},
+  '绿': {pinyin:'lǜ', meaning:'lush green leaves and green grass in spring'},
+  '白': {pinyin:'bái', meaning:'a white fluffy rabbit in white snow'},
+  '黑': {pinyin:'hēi', meaning:'a cute black cat with bright yellow eyes in the night'},
+  '紫': {pinyin:'zǐ', meaning:'beautiful purple grapes and lavender flowers'},
+  '粉': {pinyin:'fěn', meaning:'soft pink cherry blossoms floating in the breeze'},
+  '金': {pinyin:'jīn', meaning:'shiny golden coins and a golden crown sparkling'},
+  '银': {pinyin:'yín', meaning:'silver moonlight shining on a calm lake'},
+  // 家庭 - Family
+  '爸': {pinyin:'bà', meaning:'a kind father holding his child\'s hand walking in a park'},
+  '妈': {pinyin:'mā', meaning:'a loving mother hugging her child gently'},
+  '爷': {pinyin:'yé', meaning:'a warm grandfather with glasses telling stories'},
+  '奶': {pinyin:'nǎi', meaning:'a gentle grandmother knitting a colorful sweater'},
+  '哥': {pinyin:'gē', meaning:'a big brother helping his little sibling ride a bike'},
+  '姐': {pinyin:'jiě', meaning:'a big sister reading a storybook to a younger child'},
+  '弟': {pinyin:'dì', meaning:'a little brother playing with building blocks'},
+  '妹': {pinyin:'mèi', meaning:'a little sister playing with a teddy bear'},
+  '家': {pinyin:'jiā', meaning:'a warm cozy house with a family inside and smoke from the chimney'},
+  '男': {pinyin:'nán', meaning:'a cheerful boy waving hello with a big smile'},
+  '女': {pinyin:'nǚ', meaning:'a happy girl with pigtails jumping rope'},
+  '儿': {pinyin:'ér', meaning:'a baby child giggling and clapping hands'},
+  '子': {pinyin:'zǐ', meaning:'a small child sitting and playing happily'},
+  '父': {pinyin:'fù', meaning:'a father lifting his child up high in the air'},
+  '母': {pinyin:'mǔ', meaning:'a mother bird feeding baby birds in a nest'},
+  '友': {pinyin:'yǒu', meaning:'two children holding hands as best friends'},
+  // 食物 - Food
+  '米': {pinyin:'mǐ', meaning:'a bowl of white rice with steam rising'},
+  '面': {pinyin:'miàn', meaning:'a bowl of noodles with chopsticks'},
+  '饭': {pinyin:'fàn', meaning:'a meal with rice and delicious dishes on a table'},
+  '菜': {pinyin:'cài', meaning:'fresh colorful vegetables in a basket'},
+  '肉': {pinyin:'ròu', meaning:'a plate of delicious cooked meat with garnish'},
+  '蛋': {pinyin:'dàn', meaning:'a cute egg with a happy face cracking open'},
+  '奶': {pinyin:'nǎi', meaning:'a glass of white milk and a friendly cow'},
+  '茶': {pinyin:'chá', meaning:'a steaming cup of tea with green tea leaves'},
+  '糖': {pinyin:'táng', meaning:'colorful wrapped candies and lollipops'},
+  '饼': {pinyin:'bǐng', meaning:'a round golden mooncake with pretty patterns'},
+  '瓜': {pinyin:'guā', meaning:'a big green watermelon with a slice showing red flesh'},
+  '豆': {pinyin:'dòu', meaning:'green beans and soybeans in pods on a plant'},
+  '苹': {pinyin:'píng', meaning:'a shiny red apple with a green leaf'},
+  '桃': {pinyin:'táo', meaning:'a juicy pink peach on a tree branch'},
+  '梨': {pinyin:'lí', meaning:'a golden yellow pear with water droplets'},
+  '橘': {pinyin:'jú', meaning:'a bright orange mandarin with green leaves'},
+  '葡': {pinyin:'pú', meaning:'purple grapes hanging in a bunch on a vine'},
+  '萄': {pinyin:'táo', meaning:'a cluster of ripe grapes on the vine'},
+  '香': {pinyin:'xiāng', meaning:'a yellow banana and fragrant flowers with aroma lines'},
+  '甜': {pinyin:'tián', meaning:'a happy child tasting sweet honey dripping from a spoon'},
+  // 身体动作 - Actions
+  '走': {pinyin:'zǒu', meaning:'a child walking happily on a sunny path'},
+  '跑': {pinyin:'pǎo', meaning:'a child running fast with hair blowing in the wind'},
+  '跳': {pinyin:'tiào', meaning:'a child jumping high with joy and happiness'},
+  '飞': {pinyin:'fēi', meaning:'a bird flying high through the blue sky with spread wings'},
+  '看': {pinyin:'kàn', meaning:'a child looking through binoculars at something far away'},
+  '听': {pinyin:'tīng', meaning:'a child cupping their ear listening to birds singing'},
+  '说': {pinyin:'shuō', meaning:'a child talking with colorful speech bubbles'},
+  '读': {pinyin:'dú', meaning:'a child reading a big storybook with a happy face'},
+  '写': {pinyin:'xiě', meaning:'a hand writing with a pencil on paper'},
+  '画': {pinyin:'huà', meaning:'a child painting a colorful picture on an easel'},
+  '吃': {pinyin:'chī', meaning:'a child happily eating a bowl of food with chopsticks'},
+  '喝': {pinyin:'hē', meaning:'a child drinking juice from a cup with a straw'},
+  '笑': {pinyin:'xiào', meaning:'a child laughing with a big bright smile'},
+  '哭': {pinyin:'kū', meaning:'a child crying with big teardrops'},
+  '唱': {pinyin:'chàng', meaning:'a child singing with music notes floating around'},
+  '打': {pinyin:'dǎ', meaning:'a child playing a drum with drumsticks'},
+  '拍': {pinyin:'pāi', meaning:'hands clapping together in applause'},
+  '拉': {pinyin:'lā', meaning:'a child pulling a toy wagon on a string'},
+  '推': {pinyin:'tuī', meaning:'a child pushing a wheelbarrow in a garden'},
+  '抱': {pinyin:'bào', meaning:'a child hugging a big stuffed teddy bear tightly'},
+  '坐': {pinyin:'zuò', meaning:'a child sitting neatly on a small colorful chair'},
+  '站': {pinyin:'zhàn', meaning:'a child standing tall and straight like a soldier'},
+  '睡': {pinyin:'shuì', meaning:'a child sleeping peacefully on a pillow with a blanket'},
+  '起': {pinyin:'qǐ', meaning:'a child getting up from bed stretching and yawning'},
+  '开': {pinyin:'kāi', meaning:'a child opening a big gift box with a surprise inside'},
+  '关': {pinyin:'guān', meaning:'a child closing a door gently'},
+  '来': {pinyin:'lái', meaning:'a child running towards you with open arms'},
+  '去': {pinyin:'qù', meaning:'a child waving goodbye walking down a path'},
+  '给': {pinyin:'gěi', meaning:'a child giving a gift wrapped with a bow to a friend'},
+  '拿': {pinyin:'ná', meaning:'a hand holding and carrying a basket of fruits'},
+  // 学校 - School
+  '学': {pinyin:'xué', meaning:'a child at a desk studying with books and a lamp'},
+  '校': {pinyin:'xiào', meaning:'a beautiful school building with a flag and clock tower'},
+  '书': {pinyin:'shū', meaning:'a stack of colorful books with one open showing pictures'},
+  '笔': {pinyin:'bǐ', meaning:'a set of colorful pencils and pens in a cup'},
+  '纸': {pinyin:'zhǐ', meaning:'a white piece of paper with colorful origami cranes'},
+  '字': {pinyin:'zì', meaning:'Chinese characters written beautifully on paper'},
+  '课': {pinyin:'kè', meaning:'a classroom with a blackboard and children at desks'},
+  '老': {pinyin:'lǎo', meaning:'a kind old teacher with glasses pointing at a blackboard'},
+  '师': {pinyin:'shī', meaning:'a teacher standing at the front of a classroom smiling'},
+  // 生活物品 - Daily Objects
+  '车': {pinyin:'chē', meaning:'a cute colorful toy car driving on a road'},
+  '船': {pinyin:'chuán', meaning:'a small sailboat floating on blue waves'},
+  '门': {pinyin:'mén', meaning:'a red wooden door with a golden doorknob'},
+  '窗': {pinyin:'chuāng', meaning:'an open window with curtains blowing and sunshine coming in'},
+  '床': {pinyin:'chuáng', meaning:'a cozy bed with a colorful quilt and fluffy pillows'},
+  '桌': {pinyin:'zhuō', meaning:'a wooden table with books and a vase of flowers on it'},
+  '椅': {pinyin:'yǐ', meaning:'a small wooden chair with a soft cushion'},
+  '灯': {pinyin:'dēng', meaning:'a bright lamp glowing warmly in a dark room'},
+  '钟': {pinyin:'zhōng', meaning:'a round clock on the wall showing the time'},
+  '伞': {pinyin:'sǎn', meaning:'a colorful open umbrella in the rain'},
+  '帽': {pinyin:'mào', meaning:'a cute hat with decorations on a child\'s head'},
+  '鞋': {pinyin:'xié', meaning:'a pair of colorful sneaker shoes'},
+  '衣': {pinyin:'yī', meaning:'a cute colorful shirt and pants hanging on a line'},
+  '包': {pinyin:'bāo', meaning:'a cute school backpack with cartoon decorations'},
+  '球': {pinyin:'qiú', meaning:'a bouncing colorful ball in a playground'},
+  '刀': {pinyin:'dāo', meaning:'a safe kitchen knife cutting vegetables on a board'},
+  '杯': {pinyin:'bēi', meaning:'a cute mug with a smiley face filled with warm cocoa'},
+  '碗': {pinyin:'wǎn', meaning:'a blue ceramic bowl filled with delicious soup'},
+  '盘': {pinyin:'pán', meaning:'a white plate with colorful food arranged nicely'},
+  '瓶': {pinyin:'píng', meaning:'a glass bottle filled with colorful juice'},
+  '钥': {pinyin:'yào', meaning:'a golden key with a keyring and decorations'},
+  '锁': {pinyin:'suǒ', meaning:'a shiny padlock with a keyhole'},
+  '电': {pinyin:'diàn', meaning:'a bright lightning bolt with electric sparks'},
+  '话': {pinyin:'huà', meaning:'a cute telephone with speech bubbles coming out'},
+  '视': {pinyin:'shì', meaning:'a television screen showing a cartoon'},
+  '脑': {pinyin:'nǎo', meaning:'a computer with a happy face on the screen'},
+  // 时间天气 - Time & Weather
+  '春': {pinyin:'chūn', meaning:'spring scene with cherry blossoms and green buds on trees'},
+  '夏': {pinyin:'xià', meaning:'summer scene with bright sun, watermelon and a swimming pool'},
+  '秋': {pinyin:'qiū', meaning:'autumn scene with golden leaves falling and pumpkins'},
+  '冬': {pinyin:'dōng', meaning:'winter scene with snow, a snowman and warm scarves'},
+  '早': {pinyin:'zǎo', meaning:'early morning sunrise with a rooster crowing'},
+  '晚': {pinyin:'wǎn', meaning:'evening sky with a moon and twinkling stars'},
+  '年': {pinyin:'nián', meaning:'New Year celebration with fireworks and red lanterns'},
+  '今': {pinyin:'jīn', meaning:'a calendar page showing today\'s date circled in red'},
+  '明': {pinyin:'míng', meaning:'a bright sun and moon together symbolizing brightness'},
+  '晴': {pinyin:'qíng', meaning:'a clear sunny day with blue sky and bright sunshine'},
+  '阴': {pinyin:'yīn', meaning:'a cloudy overcast sky with gray clouds'},
+  '热': {pinyin:'rè', meaning:'a hot summer day with the sun blazing and a child fanning'},
+  '冷': {pinyin:'lěng', meaning:'a cold winter day with a shivering child in a scarf'},
+  // 情感形容 - Emotions & Adjectives
+  '好': {pinyin:'hǎo', meaning:'a child giving a thumbs up with a big happy smile'},
+  '美': {pinyin:'měi', meaning:'a beautiful rainbow garden with colorful flowers'},
+  '丑': {pinyin:'chǒu', meaning:'a funny ugly duckling looking confused'},
+  '快': {pinyin:'kuài', meaning:'a fast rabbit racing with speed lines behind it'},
+  '慢': {pinyin:'màn', meaning:'a slow snail leaving a trail on a leaf'},
+  '新': {pinyin:'xīn', meaning:'a shiny new toy still in its sparkling gift box'},
+  '旧': {pinyin:'jiù', meaning:'a beloved old teddy bear with patches and worn fur'},
+  '忙': {pinyin:'máng', meaning:'a busy bee flying between many flowers'},
+  '乐': {pinyin:'lè', meaning:'a joyful child dancing and jumping with confetti'},
+  '爱': {pinyin:'ài', meaning:'a big red heart with a family hugging inside it'},
+  '怕': {pinyin:'pà', meaning:'a scared kitten with fur standing up seeing a shadow'},
+  '安': {pinyin:'ān', meaning:'a peaceful sleeping baby in a safe cozy cradle'},
+  '静': {pinyin:'jìng', meaning:'a quiet library with a child reading peacefully'},
+  '忙': {pinyin:'máng', meaning:'a busy little ant carrying things back and forth'},
+  '累': {pinyin:'lèi', meaning:'a tired puppy lying down after playing'},
+  '饿': {pinyin:'è', meaning:'a hungry bear looking at honey with a rumbling tummy'},
+  '饱': {pinyin:'bǎo', meaning:'a full and satisfied cat lying on its back after eating'},
+  '胖': {pinyin:'pàng', meaning:'a chubby round panda munching on bamboo'},
+  '瘦': {pinyin:'shòu', meaning:'a thin graceful crane standing on one leg'},
+  '亮': {pinyin:'liàng', meaning:'a bright glowing lightbulb shining in the dark'},
+  '暗': {pinyin:'àn', meaning:'a dark cave with a small glowing light at the entrance'},
+  '干': {pinyin:'gān', meaning:'dry cracked earth under a hot sun'},
+  '湿': {pinyin:'shī', meaning:'wet grass with morning dew drops sparkling'},
+  '轻': {pinyin:'qīng', meaning:'a light feather floating gently in the air'},
+  '重': {pinyin:'zhòng', meaning:'a heavy elephant standing on one side of a seesaw'},
+  '圆': {pinyin:'yuán', meaning:'a perfectly round full moon in the night sky'},
+  '方': {pinyin:'fāng', meaning:'a square building block toy in bright colors'},
+  // 常用动词 - Common Verbs
+  '是': {pinyin:'shì', meaning:'a checkmark symbol in a green circle meaning yes'},
+  '有': {pinyin:'yǒu', meaning:'a child holding and showing off a toy proudly'},
+  '在': {pinyin:'zài', meaning:'a cat sitting right here on a cushion'},
+  '做': {pinyin:'zuò', meaning:'a child making something with clay at a craft table'},
+  '想': {pinyin:'xiǎng', meaning:'a child thinking with a thought bubble above their head'},
+  '要': {pinyin:'yào', meaning:'a child reaching up for something on a high shelf'},
+  '会': {pinyin:'huì', meaning:'a child successfully riding a bicycle with a proud smile'},
+  '能': {pinyin:'néng', meaning:'a strong superhero child flexing their muscles'},
+  '知': {pinyin:'zhī', meaning:'a child with a lightbulb idea above their head'},
+  '问': {pinyin:'wèn', meaning:'a child raising their hand with a question mark bubble'},
+  '答': {pinyin:'dá', meaning:'a child standing and giving an answer at a chalkboard'},
+  '穿': {pinyin:'chuān', meaning:'a child putting on a colorful jacket'},
+  '戴': {pinyin:'dài', meaning:'a child wearing a cute hat and sunglasses'},
+  '洗': {pinyin:'xǐ', meaning:'a child washing hands with soap and bubbles'},
+  '种': {pinyin:'zhòng', meaning:'a child planting a seed in soil with a watering can'},
+  '送': {pinyin:'sòng', meaning:'a child delivering a wrapped gift to a friend'},
+  '买': {pinyin:'mǎi', meaning:'a child at a shop counter buying snacks'},
+  '卖': {pinyin:'mài', meaning:'a friendly shopkeeper selling fruits at a market stall'},
+  '教': {pinyin:'jiāo', meaning:'a teacher teaching children at a blackboard'},
+  '玩': {pinyin:'wán', meaning:'children playing together on a colorful playground'},
+  // 建筑场所 - Places
+  '城': {pinyin:'chéng', meaning:'a beautiful castle city with towers and walls'},
+  '店': {pinyin:'diàn', meaning:'a cute little shop with a colorful awning'},
+  '院': {pinyin:'yuàn', meaning:'a courtyard with a garden and a small fountain'},
+  '园': {pinyin:'yuán', meaning:'a beautiful park with playground slides and swings'},
+  '路': {pinyin:'lù', meaning:'a winding road through a colorful landscape'},
+  '桥': {pinyin:'qiáo', meaning:'a stone bridge arching over a gentle stream'},
+  '房': {pinyin:'fáng', meaning:'a cute house with a red roof and chimney smoke'},
+  '楼': {pinyin:'lóu', meaning:'a tall building with many colorful windows'},
+  // 交通 - Transportation
+  '飞': {pinyin:'fēi', meaning:'an airplane flying high above the fluffy clouds'},
+  '机': {pinyin:'jī', meaning:'a toy airplane with spinning propeller'},
+  '汽': {pinyin:'qì', meaning:'a colorful car driving on a sunny road'},
+  // 国家文化 - Country & Culture
+  '国': {pinyin:'guó', meaning:'a Chinese flag waving proudly with fireworks'},
+  '王': {pinyin:'wáng', meaning:'a golden crown with jewels for a king'},
+  '中': {pinyin:'zhōng', meaning:'a red Chinese lantern hanging in the center'},
+  // 其他常用字 - Other Common Characters
+  '的': {pinyin:'de', meaning:'a magnifying glass focusing on a specific target'},
+  '了': {pinyin:'le', meaning:'a checkmark showing something is completed and done'},
+  '不': {pinyin:'bù', meaning:'a red X mark inside a circle meaning no'},
+  '也': {pinyin:'yě', meaning:'two identical teddy bears standing side by side'},
+  '很': {pinyin:'hěn', meaning:'a very big whale next to a very small fish'},
+  '都': {pinyin:'dōu', meaning:'many different animals all gathered together'},
+  '这': {pinyin:'zhè', meaning:'a finger pointing right here at this spot'},
+  '那': {pinyin:'nà', meaning:'a finger pointing far away at something in the distance'},
+  '他': {pinyin:'tā', meaning:'a boy standing and waving hello to someone'},
+  '她': {pinyin:'tā', meaning:'a girl standing and waving hello to someone'},
+  '我': {pinyin:'wǒ', meaning:'a child pointing at themselves with a proud smile'},
+  '你': {pinyin:'nǐ', meaning:'a child pointing at you with a friendly gesture'},
+  '们': {pinyin:'men', meaning:'a group of happy children standing together'},
+  '什': {pinyin:'shén', meaning:'a curious child with question marks around them'},
+  '么': {pinyin:'me', meaning:'a child looking confused with a tilted head'},
+  '吗': {pinyin:'ma', meaning:'a child asking a question with hands out'},
+  '呢': {pinyin:'ne', meaning:'a child peeking around a corner curiously'},
+  '吧': {pinyin:'ba', meaning:'a child nodding in agreement'},
+  '啊': {pinyin:'a', meaning:'a child opening mouth wide in amazement'},
+  '哪': {pinyin:'nǎ', meaning:'a child looking around searching for something'},
+  '谁': {pinyin:'shuí', meaning:'a child wearing a mask playing guessing game'},
+  '只': {pinyin:'zhī', meaning:'a single little bird sitting alone on a branch'},
+  '个': {pinyin:'gè', meaning:'one bamboo stick standing upright'},
+  '和': {pinyin:'hé', meaning:'two children holding hands being friends'},
+  '把': {pinyin:'bǎ', meaning:'a hand gripping and holding a tool'},
+  '被': {pinyin:'bèi', meaning:'a warm quilt covering a sleeping child'},
+  '让': {pinyin:'ràng', meaning:'a child politely stepping aside to let someone pass'},
+  '从': {pinyin:'cóng', meaning:'two people walking one behind the other'},
+  '到': {pinyin:'dào', meaning:'an arrow reaching a destination flag'},
+  '过': {pinyin:'guò', meaning:'a child crossing over a small bridge'},
+  '还': {pinyin:'hái', meaning:'a child returning a book to a friend'},
+  '再': {pinyin:'zài', meaning:'a child waving and saying see you again'},
+  '就': {pinyin:'jiù', meaning:'a child immediately getting ready to act'},
+  '对': {pinyin:'duì', meaning:'a green checkmark meaning correct and right'},
+  '错': {pinyin:'cuò', meaning:'a red X mark meaning wrong or mistake'},
+  '真': {pinyin:'zhēn', meaning:'a sparkling diamond showing something genuine and real'},
+  '假': {pinyin:'jiǎ', meaning:'a mask on a stick for pretend play'},
+  '同': {pinyin:'tóng', meaning:'two matching puzzle pieces fitting together'},
+  '每': {pinyin:'měi', meaning:'a row of identical flowers each with different colors'},
+  '最': {pinyin:'zuì', meaning:'a trophy cup on the highest podium'},
+  '世': {pinyin:'shì', meaning:'a colorful globe showing the whole world'},
+  '界': {pinyin:'jiè', meaning:'a map with different colorful regions'},
+  '气': {pinyin:'qì', meaning:'steam rising from a hot cup of tea'},
+  '力': {pinyin:'lì', meaning:'a strong child lifting a heavy barbell'},
+  '生': {pinyin:'shēng', meaning:'a baby chick hatching from an egg with new life'},
+  '活': {pinyin:'huó', meaning:'a lively fish jumping out of sparkling water'},
+  '死': {pinyin:'sǐ', meaning:'a withered autumn leaf falling from a bare tree'},
+  '成': {pinyin:'chéng', meaning:'a caterpillar transforming into a beautiful butterfly'},
+  '回': {pinyin:'huí', meaning:'a child running back home to a cozy house'},
+  '出': {pinyin:'chū', meaning:'a child stepping out of a door into sunshine'},
+  '入': {pinyin:'rù', meaning:'a child entering through a doorway'},
+  '见': {pinyin:'jiàn', meaning:'two friends spotting each other and waving happily'},
+  '用': {pinyin:'yòng', meaning:'a child using tools to build something'},
+  '吹': {pinyin:'chuī', meaning:'a child blowing dandelion seeds into the wind'},
+  '拍': {pinyin:'pāi', meaning:'a child clapping hands together happily'},
+  '扔': {pinyin:'rēng', meaning:'a child tossing a ball high into the air'},
+  '接': {pinyin:'jiē', meaning:'a child catching a ball with both hands'},
+  '找': {pinyin:'zhǎo', meaning:'a child searching with a magnifying glass'},
+  '动': {pinyin:'dòng', meaning:'animals moving and playing together in a meadow'},
+  '物': {pinyin:'wù', meaning:'various colorful objects and toys on a shelf'},
+  '色': {pinyin:'sè', meaning:'a painter\'s palette with many beautiful colors'},
+  '声': {pinyin:'shēng', meaning:'musical notes floating from a singing bird'},
+  '光': {pinyin:'guāng', meaning:'bright golden light rays shining from the sun'},
+  '影': {pinyin:'yǐng', meaning:'a child and their shadow playing together'},
+  '太': {pinyin:'tài', meaning:'a giant sun much bigger than everything else'},
+  '阳': {pinyin:'yáng', meaning:'the warm sun rising with orange and golden rays'},
+  '空': {pinyin:'kōng', meaning:'a vast empty blue sky stretching forever'},
+  '正': {pinyin:'zhèng', meaning:'a ruler drawing a perfectly straight line'},
+  '反': {pinyin:'fǎn', meaning:'a child looking at their reflection in a mirror reversed'},
+  '全': {pinyin:'quán', meaning:'a complete puzzle with all pieces filled in'},
+  '半': {pinyin:'bàn', meaning:'an apple cut perfectly in half showing the inside'},
+  '先': {pinyin:'xiān', meaning:'a rabbit racing ahead of a turtle on a path'},
+  '老': {pinyin:'lǎo', meaning:'a wise old owl sitting on a tree branch'},
+  '少': {pinyin:'shào', meaning:'a young sprout just beginning to grow from soil'},
+  '公': {pinyin:'gōng', meaning:'a public park with benches and trees for everyone'},
+  '自': {pinyin:'zì', meaning:'a child proudly doing something all by themselves'},
+  '己': {pinyin:'jǐ', meaning:'a child pointing at their own reflection in a mirror'},
+  '别': {pinyin:'bié', meaning:'a child waving goodbye to a friend'},
+  '些': {pinyin:'xiē', meaning:'a handful of colorful jelly beans'},
+  '样': {pinyin:'yàng', meaning:'a display of toys in different shapes and styles'},
+  '如': {pinyin:'rú', meaning:'a child comparing two objects side by side'},
+  '两': {pinyin:'liǎng', meaning:'two matching shoes side by side'},
+  '双': {pinyin:'shuāng', meaning:'a pair of chopsticks resting on a holder'},
+  '次': {pinyin:'cì', meaning:'a child counting on fingers one, two, three'},
+  '着': {pinyin:'zhe', meaning:'a child holding onto a kite string flying high'},
+  '把': {pinyin:'bǎ', meaning:'a hand grasping and holding onto a handle'},
+  '第': {pinyin:'dì', meaning:'a numbered badge showing first place'},
+  '点': {pinyin:'diǎn', meaning:'a small colorful polka dot on a white background'},
+  '得': {pinyin:'de', meaning:'a child receiving a gold star reward'},
+  '地': {pinyin:'de', meaning:'a child running quickly across the playground'},
+  '本': {pinyin:'běn', meaning:'a notebook with a colorful cover and pages'},
+  '比': {pinyin:'bǐ', meaning:'two children standing back to back comparing height'},
+  '或': {pinyin:'huò', meaning:'a fork in the road with two different paths'},
+  '已': {pinyin:'yǐ', meaning:'a finished completed drawing with a checkmark'},
+  '经': {pinyin:'jīng', meaning:'a child who has already crossed the finish line'},
+  '当': {pinyin:'dāng', meaning:'a child wearing a costume pretending to be a firefighter'},
+  '然': {pinyin:'rán', meaning:'nature scene with trees, water and sunshine'},
+  '而': {pinyin:'ér', meaning:'a fish swimming and turning at the same time'},
+  '话': {pinyin:'huà', meaning:'two children having a conversation with speech bubbles'},
+  '与': {pinyin:'yǔ', meaning:'two hands reaching out to connect together'},
+  // 场景补充字 - Scene additional characters
+  '医': {pinyin:'yī', meaning:'a friendly doctor in a white coat with a stethoscope'},
+  '药': {pinyin:'yào', meaning:'colorful medicine bottles and pills on a pharmacy shelf'},
+  '病': {pinyin:'bìng', meaning:'a child in bed with a thermometer being cared for'},
+  '针': {pinyin:'zhēn', meaning:'a small syringe with a tiny needle and a band-aid'},
+  '护': {pinyin:'hù', meaning:'a kind nurse in uniform taking care of a patient'},
+  '痛': {pinyin:'tòng', meaning:'a child holding their knee with a small bandage on it'},
+  '贝': {pinyin:'bèi', meaning:'beautiful colorful seashells on a sandy beach'},
+  '浪': {pinyin:'làng', meaning:'blue ocean waves crashing gently on the shore'}
+};
+
+// ===== Scene Functions =====
+function renderSceneButtons() {
+  const container = document.getElementById('sceneButtons');
+  container.innerHTML = '';
+  for (const [key, scene] of Object.entries(SCENE_MAP)) {
+    const btn = document.createElement('button');
+    btn.className = 'scene-btn';
+    btn.textContent = `${scene.icon} ${scene.name}`;
+    btn.dataset.key = key;
+    btn.onclick = () => selectScene(key);
+    container.appendChild(btn);
+  }
+}
+
+function selectScene(key) {
+  const scene = SCENE_MAP[key];
+  if (!scene) return;
+
+  // Clear custom input
+  document.getElementById('sceneCustomInput').value = '';
+
+  // Update button states
+  document.querySelectorAll('.scene-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.key === key);
+  });
+
+  // Set active scene
+  activeScene = { key, name: scene.name, icon: scene.icon, bgDesc: scene.bgDesc };
+
+  // Show active row
+  const activeRow = document.getElementById('sceneActiveRow');
+  document.getElementById('sceneActiveTag').textContent = `${scene.icon} ${scene.name}`;
+  activeRow.classList.add('visible');
+
+  if (generationMode === 'poster') {
+    // Poster mode: show poster items preview (read-only)
+    renderPosterPreview(key);
+  } else {
+    // Single mode: show clickable char chips
+    selectedSceneChars = [...scene.chars];
+    renderSceneChars(scene.chars);
+    const sceneCharsSection = document.getElementById('sceneCharsSection');
+    sceneCharsSection.querySelector('label').textContent = '推荐汉字（点击切换选中）';
+    sceneCharsSection.classList.add('visible');
+    // Hide poster hint if present
+    const hint = sceneCharsSection.querySelector('.poster-hint');
+    if (hint) hint.style.display = 'none';
+
+    // Sync to input
+    syncCharsToInput();
+
+    // Update hint
+    document.getElementById('charHint').textContent = `已选择「${scene.name}」场景，可继续手动添加汉字`;
+  }
+}
+
+function applyCustomScene() {
+  const input = document.getElementById('sceneCustomInput');
+  const name = input.value.trim();
+  if (!name) { showToast('请输入自定义场景名', 'warn'); input.focus(); return; }
+
+  if (generationMode === 'poster') {
+    showToast('海报模式不支持自定义场景，请选择预设场景', 'warn');
+    return;
+  }
+
+  // Clear preset button states
+  document.querySelectorAll('.scene-btn').forEach(btn => btn.classList.remove('active'));
+
+  // Set active scene with generic bgDesc
+  activeScene = {
+    key: '__custom__',
+    name: name,
+    icon: '🎯',
+    bgDesc: `a ${name} scene with relevant objects and atmosphere`
+  };
+
+  // Show active row
+  const activeRow = document.getElementById('sceneActiveRow');
+  document.getElementById('sceneActiveTag').textContent = `🎯 ${name}`;
+  activeRow.classList.add('visible');
+
+  // Hide recommended chars (no preset list for custom scene)
+  selectedSceneChars = [];
+  document.getElementById('sceneCharsSection').classList.remove('visible');
+
+  // Update hint
+  document.getElementById('charHint').textContent = `已设置自定义场景「${name}」，请输入要学习的汉字`;
+}
+
+function clearScene() {
+  activeScene = null;
+  selectedSceneChars = [];
+
+  // Reset buttons
+  document.querySelectorAll('.scene-btn').forEach(btn => btn.classList.remove('active'));
+
+  // Hide active row and chars
+  document.getElementById('sceneActiveRow').classList.remove('visible');
+  document.getElementById('sceneCharsSection').classList.remove('visible');
+  document.getElementById('sceneCustomInput').value = '';
+
+  // Hide poster hint if present
+  const hint = document.querySelector('.poster-hint');
+  if (hint) hint.style.display = 'none';
+
+  // Reset hint
+  if (generationMode === 'single') {
+    document.getElementById('charHint').textContent = '输入想要生成识字海报的汉字，支持空格或逗号分隔';
+  }
+}
+
+function renderSceneChars(chars) {
+  const grid = document.getElementById('sceneCharsGrid');
+  grid.innerHTML = '';
+  chars.forEach(char => {
+    const chip = document.createElement('span');
+    chip.className = 'scene-char-chip selected';
+    chip.textContent = char;
+    chip.onclick = () => toggleSceneChar(chip, char);
+    grid.appendChild(chip);
+  });
+}
+
+function toggleSceneChar(chip, char) {
+  const idx = selectedSceneChars.indexOf(char);
+  if (idx >= 0) {
+    selectedSceneChars.splice(idx, 1);
+    chip.classList.remove('selected');
+  } else {
+    selectedSceneChars.push(char);
+    chip.classList.add('selected');
+  }
+  syncCharsToInput();
+}
+
+function syncCharsToInput() {
+  const input = document.getElementById('charInput');
+  // Get manually typed chars that are NOT in the current scene's chars list
+  const currentSceneAllChars = activeScene && SCENE_MAP[activeScene.key]
+    ? SCENE_MAP[activeScene.key].chars : [];
+  const existing = [...new Set((input.value.match(/[\u4e00-\u9fff]/g) || []))];
+  const manualChars = existing.filter(c => !currentSceneAllChars.includes(c));
+
+  // Combine: selected scene chars + manual chars
+  const combined = [...selectedSceneChars, ...manualChars];
+  input.value = combined.join(' ');
+}
+
+// ===== Prompt Builder =====
+function buildPrompt(char, style, scene) {
+  const styleName = STYLE_MAP[style] || STYLE_MAP.cartoon;
+  const entry = CHAR_DICT[char];
+  let pinyin, meaning;
+
+  if (entry) {
+    pinyin = entry.pinyin;
+    meaning = entry.meaning;
+  } else {
+    pinyin = '?';
+    meaning = `something that visually represents the Chinese character "${char}"`;
+    showToast(`"${char}" 不在内置字典中，使用通用描述`, 'warn');
+  }
+
+  let sceneLine = '';
+  if (scene && scene.bgDesc) {
+    sceneLine = `\nThe background setting is ${scene.bgDesc}.`;
+  }
+
+  return {
+    pinyin,
+    prompt: `A colorful children's educational literacy poster for the Chinese character "${char}".
+The poster features:
+- The character "${char}" displayed very large and bold in the center top area
+- The pinyin "${pinyin}" with tone marks displayed clearly below the character
+- A cute ${styleName} illustration of ${meaning}${sceneLine}
+- Bright cheerful colors, soft pastel background
+- Child-friendly design with rounded borders and decorative stars and clouds
+- Clean layout designed for children ages 3-8
+- No other text or words besides the character and pinyin`
+  };
+}
+
+// ===== Poster Prompt Builder =====
+function buildScenePosterPrompt(scene, items, style) {
+  const styleName = STYLE_MAP[style] || STYLE_MAP.cartoon;
+
+  const itemsList = items.map((item, i) =>
+    `${i + 1}. "${item.label}" (pinyin: ${item.pinyin}) - ${item.desc}`
+  ).join('\n');
+
+  return `A large, detailed children's educational scene poster in ${styleName} style.
+
+SCENE: ${scene.bgDesc}
+
+This is a Chinese literacy recognition poster (识字海报) for children ages 3-8.
+The image shows a single cohesive ${scene.name} scene from a slightly elevated angle,
+with the following labeled items naturally placed throughout:
+
+${itemsList}
+
+CRITICAL TEXT REQUIREMENTS:
+- Each item MUST have its Chinese label drawn clearly into the image
+- ABOVE each Chinese label, draw the pinyin pronunciation in smaller text
+- Label format: pinyin on top line (smaller), Chinese characters on bottom line (larger, bold)
+- Place each label near its item, using a white rounded rectangle badge as background
+- Chinese characters must be bold, large, in black/dark ink color
+- Pinyin text should be smaller, in a lighter color (gray or dark blue)
+- Use consistent label style: white rounded badge with pinyin above Chinese text
+
+LAYOUT:
+- Wide panoramic composition showing the full scene
+- All items spread with good spacing, not overlapping
+- Bright cheerful saturated colors
+- Include a decorative title banner at top reading "${scene.name}"
+- No English text, only Chinese characters and pinyin`;
+}
+function getBaseUrl() {
+  const proxy = corsCheckbox.checked;
+  const base = 'https://api.kie.ai';
+  return proxy ? `https://corsproxy.io/?url=${encodeURIComponent(base)}` : base;
+}
+
+async function apiRequest(method, path, body) {
+  const key = getApiKey();
+  if (!key) throw { code: 0, message: '请先设置 API Key' };
+
+  const url = getBaseUrl() + path;
+  const options = {
+    method,
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    }
+  };
+  if (body) options.body = JSON.stringify(body);
+
+  let resp;
+  try {
+    resp = await fetch(url, options);
+  } catch (err) {
+    if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError') || err.message.includes('CORS'))) {
+      throw { code: 'CORS', message: '网络请求失败，可能是 CORS 跨域限制。请在设置中启用 CORS 代理后重试。' };
+    }
+    throw { code: 'NETWORK', message: '网络连接失败: ' + err.message };
+  }
+
+  if (resp.status === 401) throw { code: 401, message: 'API Key 无效，请检查后重新输入' };
+  if (resp.status === 402) throw { code: 402, message: '账户余额不足，请前往 kie.ai 充值' };
+  if (resp.status === 429) throw { code: 429, message: '请求过于频繁，稍后重试' };
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    throw { code: resp.status, message: `请求失败 (${resp.status}): ${text || resp.statusText}` };
+  }
+
+  return resp.json();
+}
+
+async function createTask(prompt, aspectRatio, resolution, outputFormat) {
+  const result = await apiRequest('POST', '/api/v1/jobs/createTask', {
+    model: 'nano-banana-pro',
+    input: {
+      prompt,
+      image_input: [],
+      aspect_ratio: aspectRatio,
+      resolution,
+      output_format: outputFormat
+    }
+  });
+  if (result.code !== 200) throw { code: result.code, message: result.msg || '创建任务失败' };
+  return result.data.taskId;
+}
+
+async function pollTask(taskId) {
+  const MAX_POLLS = 60;
+  // Wait 2s before first poll
+  await sleep(2000);
+
+  for (let i = 0; i < MAX_POLLS; i++) {
+    if (shouldStop) throw { code: 'STOPPED', message: '已停止生成' };
+
+    const result = await apiRequest('GET', `/api/v1/jobs/recordInfo?taskId=${taskId}`);
+    if (result.code !== 200) throw { code: result.code, message: result.msg || '查询任务失败' };
+
+    const data = result.data;
+    if (data.state === 'success') {
+      const resultJson = JSON.parse(data.resultJson);
+      return resultJson.resultUrls;
+    }
+    if (data.state === 'fail') {
+      throw { code: 'FAIL', message: data.failMsg || '图片生成失败' };
+    }
+    // Still waiting, poll again after 3s
+    await sleep(3000);
+  }
+  throw { code: 'TIMEOUT', message: '生成超时（超过3分钟），请重试' };
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ===== Generation Flow =====
+async function startGeneration() {
+  // Branch to poster mode
+  if (generationMode === 'poster') {
+    await startPosterGeneration();
+    return;
+  }
+
+  const key = getApiKey();
+  if (!key) {
+    showToast('请先在设置中输入 API Key', 'warn');
+    settingsToggle.classList.remove('collapsed');
+    settingsBody.classList.remove('hidden');
+    apiKeyInput.focus();
+    return;
+  }
+
+  const raw = document.getElementById('charInput').value;
+  const chars = [...new Set(raw.match(/[\u4e00-\u9fff]/g) || [])];
+  if (chars.length === 0) {
+    showToast('请输入至少一个汉字', 'warn');
+    document.getElementById('charInput').focus();
+    return;
+  }
+  if (chars.length > 20) {
+    showToast('单次最多生成 20 个汉字', 'warn');
+    return;
+  }
+
+  const aspectRatio = document.getElementById('aspectRatio').value;
+  const resolution = document.getElementById('resolution').value;
+  const outputFormat = document.getElementById('outputFormat').value;
+  const artStyle = document.getElementById('artStyle').value;
+
+  // Capture current scene for this generation batch
+  const currentScene = activeScene ? { ...activeScene } : null;
+
+  isGenerating = true;
+  shouldStop = false;
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('stopBtn').style.display = 'inline-block';
+  // Lock mode toggle during generation
+  document.querySelectorAll('.mode-btn').forEach(b => b.disabled = true);
+
+  // Setup progress
+  const progressSection = document.getElementById('progressSection');
+  const progressQueue = document.getElementById('progressQueue');
+  progressSection.classList.add('active');
+  progressQueue.innerHTML = '';
+
+  // Create progress chips
+  const chips = chars.map(char => {
+    const chip = document.createElement('span');
+    chip.className = 'progress-chip pending';
+    chip.innerHTML = `<span class="icon">○</span> ${char}`;
+    chip.dataset.char = char;
+    progressQueue.appendChild(chip);
+    return chip;
+  });
+
+  // Setup gallery
+  const gallerySection = document.getElementById('gallerySection');
+  const galleryGrid = document.getElementById('galleryGrid');
+  gallerySection.classList.add('active');
+
+  // Generate for each character serially
+  for (let i = 0; i < chars.length; i++) {
+    if (shouldStop) break;
+
+    const char = chars[i];
+    const chip = chips[i];
+
+    // Update chip to generating
+    chip.className = 'progress-chip generating';
+    chip.innerHTML = `<span class="icon">⏳</span> ${char}`;
+
+    // Create card placeholder
+    const card = createCardPlaceholder(char, artStyle);
+    galleryGrid.appendChild(card);
+
+    try {
+      const { pinyin, prompt } = buildPrompt(char, artStyle, currentScene);
+
+      // Create task
+      const taskId = await createTask(prompt, aspectRatio, resolution, outputFormat);
+
+      // Poll for result
+      const urls = await pollTask(taskId);
+
+      if (urls && urls.length > 0) {
+        // Success
+        chip.className = 'progress-chip done';
+        chip.innerHTML = `<span class="icon">✓</span> ${char}`;
+        updateCardSuccess(card, char, pinyin, urls[0]);
+        generatedResults.push({ char, pinyin, url: urls[0], status: 'done' });
+      } else {
+        throw { code: 'NO_URL', message: '未返回图片地址' };
+      }
+    } catch (err) {
+      if (err.code === 'STOPPED') {
+        chip.className = 'progress-chip pending';
+        chip.innerHTML = `<span class="icon">○</span> ${char}`;
+        card.remove();
+        break;
+      }
+
+      // Handle 429 with auto-retry
+      if (err.code === 429) {
+        showToast(`"${char}" 请求限流，10秒后自动重试...`, 'warn');
+        chip.innerHTML = `<span class="icon">⏳</span> ${char} (等待)`;
+        await sleep(10000);
+        if (shouldStop) { card.remove(); break; }
+        // Retry once
+        try {
+          const { pinyin, prompt } = buildPrompt(char, artStyle, currentScene);
+          const taskId = await createTask(prompt, aspectRatio, resolution, outputFormat);
+          const urls = await pollTask(taskId);
+          if (urls && urls.length > 0) {
+            chip.className = 'progress-chip done';
+            chip.innerHTML = `<span class="icon">✓</span> ${char}`;
+            updateCardSuccess(card, char, CHAR_DICT[char]?.pinyin || '?', urls[0]);
+            generatedResults.push({ char, pinyin: CHAR_DICT[char]?.pinyin || '?', url: urls[0], status: 'done' });
+            continue;
+          }
+        } catch (retryErr) {
+          err = retryErr;
+        }
+      }
+
+      // If CORS error, show specific guidance
+      if (err.code === 'CORS') {
+        showToast(err.message, 'error', 6000);
+      }
+
+      chip.className = 'progress-chip failed';
+      chip.innerHTML = `<span class="icon">✗</span> ${char}`;
+      updateCardError(card, char, err.message, artStyle, aspectRatio, resolution, outputFormat, currentScene);
+      generatedResults.push({ char, pinyin: CHAR_DICT[char]?.pinyin || '?', url: null, status: 'failed', error: err.message });
+    }
+  }
+
+  isGenerating = false;
+  document.getElementById('generateBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  document.querySelectorAll('.mode-btn').forEach(b => b.disabled = false);
+
+  if (!shouldStop) {
+    showToast('生成完成！', 'success');
+  }
+}
+
+// ===== Poster Generation Flow =====
+async function startPosterGeneration() {
+  const key = getApiKey();
+  if (!key) {
+    showToast('请先在设置中输入 API Key', 'warn');
+    settingsToggle.classList.remove('collapsed');
+    settingsBody.classList.remove('hidden');
+    apiKeyInput.focus();
+    return;
+  }
+
+  if (!activeScene || activeScene.key === '__custom__') {
+    showToast('场景海报模式需要选择一个预设场景', 'warn');
+    return;
+  }
+
+  const scene = SCENE_MAP[activeScene.key];
+  if (!scene || !scene.posterItems) {
+    showToast('该场景不支持海报模式', 'warn');
+    return;
+  }
+
+  const aspectRatio = document.getElementById('aspectRatio').value;
+  const resolution = document.getElementById('resolution').value;
+  const outputFormat = document.getElementById('outputFormat').value;
+  const artStyle = document.getElementById('artStyle').value;
+
+  const prompt = buildScenePosterPrompt(activeScene, scene.posterItems, artStyle);
+
+  isGenerating = true;
+  shouldStop = false;
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('stopBtn').style.display = 'inline-block';
+  // Lock mode toggle
+  document.querySelectorAll('.mode-btn').forEach(b => b.disabled = true);
+
+  // Setup progress
+  const progressSection = document.getElementById('progressSection');
+  const progressQueue = document.getElementById('progressQueue');
+  progressSection.classList.add('active');
+  progressQueue.innerHTML = '';
+
+  const chip = document.createElement('span');
+  chip.className = 'progress-chip generating';
+  chip.innerHTML = `<span class="icon">⏳</span> ${activeScene.icon} ${activeScene.name} 场景海报生成中...`;
+  progressQueue.appendChild(chip);
+
+  // Setup gallery
+  const gallerySection = document.getElementById('gallerySection');
+  const galleryGrid = document.getElementById('galleryGrid');
+  gallerySection.classList.add('active');
+
+  // Create poster card placeholder
+  const card = createPosterCardPlaceholder(activeScene);
+  galleryGrid.appendChild(card);
+
+  try {
+    const taskId = await createTask(prompt, aspectRatio, resolution, outputFormat);
+    const urls = await pollTask(taskId);
+
+    if (urls && urls.length > 0) {
+      chip.className = 'progress-chip done';
+      chip.innerHTML = `<span class="icon">✓</span> ${activeScene.icon} ${activeScene.name} 场景海报`;
+      updatePosterCardSuccess(card, activeScene, urls[0]);
+      generatedResults.push({
+        char: `${activeScene.name}场景海报`,
+        pinyin: '',
+        url: urls[0],
+        status: 'done'
+      });
+    } else {
+      throw { code: 'NO_URL', message: '未返回图片地址' };
+    }
+  } catch (err) {
+    if (err.code === 'STOPPED') {
+      chip.className = 'progress-chip pending';
+      chip.innerHTML = `<span class="icon">○</span> ${activeScene.icon} ${activeScene.name} 场景海报`;
+      card.remove();
+    } else {
+      if (err.code === 'CORS') {
+        showToast(err.message, 'error', 6000);
+      }
+      chip.className = 'progress-chip failed';
+      chip.innerHTML = `<span class="icon">✗</span> ${activeScene.icon} ${activeScene.name} 场景海报`;
+      updatePosterCardError(card, activeScene, err.message, artStyle, aspectRatio, resolution, outputFormat);
+      generatedResults.push({
+        char: `${activeScene.name}场景海报`,
+        pinyin: '',
+        url: null,
+        status: 'failed',
+        error: err.message
+      });
+    }
+  }
+
+  isGenerating = false;
+  document.getElementById('generateBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  document.querySelectorAll('.mode-btn').forEach(b => b.disabled = false);
+
+  if (!shouldStop) {
+    showToast('海报生成完成！', 'success');
+  }
+}
+
+// ===== Poster Card Management =====
+function createPosterCardPlaceholder(scene) {
+  const card = document.createElement('div');
+  card.className = 'card poster-card';
+  card.dataset.sceneKey = scene.key;
+  card.innerHTML = `
+    <div class="card-img-wrap">
+      <div class="loading-placeholder">
+        <div class="spinner"></div>
+        <span style="font-family:var(--font-fun);font-size:1.2rem">${scene.icon} ${scene.name} 场景海报生成中...</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-char">${scene.icon} ${scene.name} 场景识字海报</div>
+      <div class="card-pinyin">包含 ${SCENE_MAP[scene.key]?.posterItems?.length || 0} 个物品标签</div>
+    </div>
+  `;
+  return card;
+}
+
+function updatePosterCardSuccess(card, scene, url) {
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `<img src="${url}" alt="${scene.name} 场景识字海报" loading="lazy">`;
+  wrap.onclick = () => openLightbox(url);
+
+  let actionsEl = card.querySelector('.card-actions');
+  if (!actionsEl) {
+    actionsEl = document.createElement('div');
+    actionsEl.className = 'card-actions';
+    card.querySelector('.card-body').appendChild(actionsEl);
+  }
+  actionsEl.innerHTML = `
+    <button class="btn btn-sm btn-secondary" onclick="downloadImage('${url}', '${scene.name}场景海报')">📥 下载</button>
+  `;
+}
+
+function updatePosterCardError(card, scene, errorMsg, style, ar, res, fmt) {
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `
+    <div class="error-placeholder">
+      <span style="font-size:2rem">😢</span>
+      <span>${errorMsg}</span>
+    </div>
+  `;
+
+  card.dataset.style = style;
+  card.dataset.ar = ar;
+  card.dataset.res = res;
+  card.dataset.fmt = fmt;
+
+  let actionsEl = card.querySelector('.card-actions');
+  if (!actionsEl) {
+    actionsEl = document.createElement('div');
+    actionsEl.className = 'card-actions';
+    card.querySelector('.card-body').appendChild(actionsEl);
+  }
+  actionsEl.innerHTML = `
+    <button class="btn btn-sm btn-primary" onclick="retryPosterCard(this)">🔄 重试</button>
+  `;
+}
+
+async function retryPosterCard(btn) {
+  const card = btn.closest('.card');
+  const sceneKey = card.dataset.sceneKey;
+  const scene = SCENE_MAP[sceneKey];
+  if (!scene || !scene.posterItems) {
+    showToast('场景数据丢失，无法重试', 'error');
+    return;
+  }
+
+  const style = card.dataset.style || document.getElementById('artStyle').value;
+  const ar = card.dataset.ar || document.getElementById('aspectRatio').value;
+  const res = card.dataset.res || document.getElementById('resolution').value;
+  const fmt = card.dataset.fmt || document.getElementById('outputFormat').value;
+
+  const sceneInfo = { key: sceneKey, name: scene.name, icon: scene.icon, bgDesc: scene.bgDesc };
+
+  // Reset to loading
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `
+    <div class="loading-placeholder">
+      <div class="spinner"></div>
+      <span style="font-family:var(--font-fun);font-size:1.2rem">${scene.icon} ${scene.name} 重新生成中...</span>
+    </div>
+  `;
+  const actionsEl = card.querySelector('.card-actions');
+  if (actionsEl) actionsEl.innerHTML = '';
+
+  try {
+    const prompt = buildScenePosterPrompt(sceneInfo, scene.posterItems, style);
+    const taskId = await createTask(prompt, ar, res, fmt);
+    const urls = await pollTask(taskId);
+    if (urls && urls.length > 0) {
+      updatePosterCardSuccess(card, sceneInfo, urls[0]);
+      showToast(`"${scene.name}" 场景海报重新生成成功！`, 'success');
+    } else {
+      throw { message: '未返回图片地址' };
+    }
+  } catch (err) {
+    updatePosterCardError(card, sceneInfo, err.message || '重试失败', style, ar, res, fmt);
+    showToast(`"${scene.name}" 海报重试失败: ${err.message}`, 'error');
+  }
+}
+
+function stopGeneration() {
+  shouldStop = true;
+  showToast('正在停止...', 'info');
+}
+
+// ===== Card Management =====
+function createCardPlaceholder(char, style) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.char = char;
+  card.innerHTML = `
+    <div class="card-img-wrap">
+      <div class="loading-placeholder">
+        <div class="spinner"></div>
+        <span style="font-family:var(--font-fun);font-size:1.2rem">${char} 生成中...</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-char">${char}</div>
+      <div class="card-pinyin">${CHAR_DICT[char]?.pinyin || '...'}</div>
+    </div>
+  `;
+  return card;
+}
+
+function updateCardSuccess(card, char, pinyin, url) {
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `<img src="${url}" alt="${char} - ${pinyin}" loading="lazy">`;
+  wrap.onclick = () => openLightbox(url);
+
+  const pinyinEl = card.querySelector('.card-pinyin');
+  pinyinEl.textContent = pinyin;
+
+  // Add action buttons
+  let actionsEl = card.querySelector('.card-actions');
+  if (!actionsEl) {
+    actionsEl = document.createElement('div');
+    actionsEl.className = 'card-actions';
+    card.querySelector('.card-body').appendChild(actionsEl);
+  }
+  actionsEl.innerHTML = `
+    <button class="btn btn-sm btn-secondary" onclick="downloadImage('${url}', '${char}')">📥 下载</button>
+  `;
+}
+
+function updateCardError(card, char, errorMsg, style, ar, res, fmt, scene) {
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `
+    <div class="error-placeholder">
+      <span style="font-size:2rem">😢</span>
+      <span>${errorMsg}</span>
+    </div>
+  `;
+
+  let actionsEl = card.querySelector('.card-actions');
+  if (!actionsEl) {
+    actionsEl = document.createElement('div');
+    actionsEl.className = 'card-actions';
+    card.querySelector('.card-body').appendChild(actionsEl);
+  }
+  // Store retry params as data attributes
+  card.dataset.style = style;
+  card.dataset.ar = ar;
+  card.dataset.res = res;
+  card.dataset.fmt = fmt;
+  if (scene) card.dataset.scene = JSON.stringify(scene);
+  actionsEl.innerHTML = `
+    <button class="btn btn-sm btn-primary" onclick="retryCard(this)">🔄 重试</button>
+  `;
+}
+
+async function retryCard(btn) {
+  const card = btn.closest('.card');
+  const char = card.dataset.char;
+  const style = card.dataset.style || document.getElementById('artStyle').value;
+  const ar = card.dataset.ar || document.getElementById('aspectRatio').value;
+  const res = card.dataset.res || document.getElementById('resolution').value;
+  const fmt = card.dataset.fmt || document.getElementById('outputFormat').value;
+  const scene = card.dataset.scene ? JSON.parse(card.dataset.scene) : null;
+
+  // Reset to loading
+  const wrap = card.querySelector('.card-img-wrap');
+  wrap.innerHTML = `
+    <div class="loading-placeholder">
+      <div class="spinner"></div>
+      <span style="font-family:var(--font-fun);font-size:1.2rem">${char} 重新生成中...</span>
+    </div>
+  `;
+  const actionsEl = card.querySelector('.card-actions');
+  if (actionsEl) actionsEl.innerHTML = '';
+
+  try {
+    const { pinyin, prompt } = buildPrompt(char, style, scene);
+    const taskId = await createTask(prompt, ar, res, fmt);
+    const urls = await pollTask(taskId);
+    if (urls && urls.length > 0) {
+      updateCardSuccess(card, char, pinyin, urls[0]);
+      // Update progress chip if exists
+      const chip = document.querySelector(`.progress-chip[data-char="${char}"]`);
+      if (chip) {
+        chip.className = 'progress-chip done';
+        chip.innerHTML = `<span class="icon">✓</span> ${char}`;
+      }
+      showToast(`"${char}" 重新生成成功！`, 'success');
+    } else {
+      throw { message: '未返回图片地址' };
+    }
+  } catch (err) {
+    updateCardError(card, char, err.message || '重试失败', style, ar, res, fmt, scene);
+    showToast(`"${char}" 重试失败: ${err.message}`, 'error');
+  }
+}
+
+// ===== Download =====
+async function downloadImage(url, char) {
+  try {
+    showToast('正在下载...', 'info', 2000);
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    const ext = blob.type.includes('png') ? 'png' : 'jpg';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `识字卡_${char}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  } catch {
+    // If fetch fails (CORS on image), open in new tab
+    window.open(url, '_blank');
+    showToast('无法直接下载，已在新标签页打开', 'warn');
+  }
+}
+
+function downloadAll() {
+  const results = generatedResults.filter(r => r.url);
+  if (results.length === 0) {
+    showToast('没有可下载的图片', 'warn');
+    return;
+  }
+  results.forEach((r, i) => {
+    setTimeout(() => downloadImage(r.url, r.char), i * 500);
+  });
+}
+
+// ===== Lightbox =====
+function openLightbox(url) {
+  const lb = document.getElementById('lightbox');
+  document.getElementById('lightboxImg').src = url;
+  lb.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  const lb = document.getElementById('lightbox');
+  lb.classList.remove('active');
+  document.getElementById('lightboxImg').src = '';
+  document.body.style.overflow = '';
+}
+
+document.getElementById('lightbox').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeLightbox();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeLightbox();
+});
+
+// ===== Enter key to generate =====
+document.getElementById('charInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !isGenerating) startGeneration();
+});
+
+// ===== Scene custom input Enter key =====
+document.getElementById('sceneCustomInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') applyCustomScene();
+});
+
+// ===== Initialize scene buttons =====
+renderSceneButtons();
+</script>
+</body>
+</html>
